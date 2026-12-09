@@ -3,14 +3,14 @@ import path from 'node:path';
 
 const [base, website] = process.argv.slice(2);
 if (!base || !website) throw new Error('Usage: node prepare.mjs UPSTREAM_DIR WEBSITE_HTML');
-const read = p => fs.readFileSync(path.join(base,p),'utf8');
+const read = p => fs.readFileSync(path.join(base,p),'utf8').replace(/\r\n/g,'\n');
 const write = (p,s) => fs.writeFileSync(path.join(base,p),s,'utf8');
 function one(s,a,b) {
   if (s.split(a).length !== 2) throw new Error('Expected exactly one patch anchor: '+a.slice(0,100));
   return s.replace(a,()=>b);
 }
 function patch(p,a,b){write(p,one(read(p),a,b))}
-const source = fs.readFileSync(website,'utf8');
+const source = fs.readFileSync(website,'utf8').replace(/\r\n/g,'\n');
 let html = one(source, 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js', './vendor/peerjs.min.js');
 html = one(html, 'if(!mine)alertMini(text||\'发来一个表情包\',src)', 'if(!mine){alertMini(text||"发来一个表情包",src);void window.__TAURI__?.core.invoke("couple_notify",{text:(other.name+"："+(text||"发来一个表情包")).slice(0,180),image:src||null}).catch(console.error)}');
 html = html.replace(/<a href="https:\/\/github\.com\/[^"]+" target="_blank" rel="noopener noreferrer">([^<]+)<\/a>/g,'<span>$1</span>');
