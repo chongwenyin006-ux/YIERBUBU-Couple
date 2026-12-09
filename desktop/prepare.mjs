@@ -19,9 +19,9 @@ html = one(html, "window.addEventListener('pagehide'", "void window.__TAURI__?.w
 html = html.replace(/<a href="https:\/\/github\.com\/[^"]+" target="_blank" rel="noopener noreferrer">([^<]+)<\/a>/g,'<span>$1</span>');
 html = one(html, '这是独立网页伴侣，不是原桌宠 EXE。', '这是原版桌宠内置的情侣窗口。关闭窗口会隐藏小窝，保持配对；退出桌宠会断开。');
 html = one(html, '<button id="mini">小窝小窗</button>', '<button id="mini" hidden>小窝小窗</button>');
-html = one(html, 'function sendSticker(o){if(!paired)', 'function sendSticker(o){void window.__TAURI__?.core.invoke("couple_notify",{text:"",image:o.url}).catch(console.error);if(!paired)');
-html = one(html, "if(!paired){alertMini(o.label,o.url);return}", "if(!paired){hint(\'已在桌宠上预览：\'+o.label);return}");
-html = one(html, '<h2>表情包乐园 <small id="count"></small></h2>', '<h2>表情包乐园 <small id="count"></small></h2><small>点击表情：桌宠本体播放约 6 秒，然后自动恢复；已配对时也会发给对方。</small>');
+// Preview and explicit send are implemented in the shared website.
+// Local preview supports data URLs from the persistent library.
+html = one(html, '<h2>表情包乐园 <small id="count"></small></h2>', '<h2>表情包乐园 <small id="count"></small></h2><small>点击图片：桌宠本体播放约 6 秒；已开启动作分享时，对方能看到支持联网的同款表情。点击「发送」才作为互动发送。</small>');
 write('couple.html',html);
 fs.copyFileSync(new URL('./remote-pet.html',import.meta.url),path.join(base,'remote-pet.html'));
 fs.mkdirSync(path.join(base,'public/vendor'),{recursive:true});
@@ -55,7 +55,7 @@ patch('settings.html','<label class="switch-row">按键投影<input type="checkb
 const config = JSON.parse(read('src-tauri/tauri.conf.json'));
 config.productName='YIERBUBU Couple';
 config.identifier='local.yierbubu.couple';
-config.version='0.6.0';
+config.version='0.7.0';
 config.app.windows.find(w=>w.label==='main').title='一二布布情侣桌宠';
 Object.assign(config.app.windows.find(w=>w.label==='pet-menu'),{width:245,height:407});
 Object.assign(config.app.windows.find(w=>w.label==='settings'),{title:'我的桌宠 · 基础设置',height:400});
@@ -89,7 +89,7 @@ const rust = [
 'pub fn couple_notify(window: WebviewWindow, text: String, image: Option<String>) -> Result<(), String> {',
 '    if window.label() != "couple" { return Err("仅情侣小窝可以发送互动".into()); }',
 '    let text: String = text.chars().take(180).collect();',
-'    let image = image.filter(|s| s.len() <= 360_000 && (s.starts_with("https://raw.githubusercontent.com/Away6v/oneno-pet/90a7bb6fdf27e3c001579ac2431cb510b38ad877/public/assets/") || ["data:image/gif;base64,", "data:image/png;base64,", "data:image/jpeg;base64,", "data:image/webp;base64,"].iter().any(|p| s.starts_with(*p))));',
+'    let image = image.filter(|s| s.len() <= 4_200_000 && (s.starts_with("https://raw.githubusercontent.com/Away6v/oneno-pet/90a7bb6fdf27e3c001579ac2431cb510b38ad877/public/assets/") || ["data:image/gif;base64,", "data:image/png;base64,", "data:image/jpeg;base64,", "data:image/webp;base64,"].iter().any(|p| s.starts_with(*p))));',
 '    window.app_handle().emit_to("main", "couple-message", serde_json::json!({"text":text,"image":image})).map_err(|e| e.to_string())',
 '}',
 '#[tauri::command]',
@@ -102,9 +102,10 @@ const rust = [
 const remoteRust = [
 'static REMOTE_PET: Mutex<Option<serde_json::Value>> = Mutex::new(None);',
 '#[tauri::command]',
-'pub async fn couple_remote_update(window: WebviewWindow, enabled: bool, role: String, name: String, action: String, simulated: bool) -> Result<(), String> {',
+'pub async fn couple_remote_update(window: WebviewWindow, enabled: bool, role: String, name: String, action: String, simulated: bool, image: Option<String>) -> Result<(), String> {',
 '    if window.label() != "couple" { return Err("invalid source".into()); }',
 '    if !["一二","布布"].contains(&role.as_str()) || !["idle","typing","mouse","rub","sticker","hidden"].contains(&action.as_str()) { return Err("invalid state".into()); }',
+'    let image = image.filter(|s| s.len() <= 360_000 && (s.starts_with("https://raw.githubusercontent.com/Away6v/oneno-pet/90a7bb6fdf27e3c001579ac2431cb510b38ad877/public/assets/") || ["data:image/gif;base64,", "data:image/png;base64,", "data:image/jpeg;base64,", "data:image/webp;base64,"].iter().any(|p| s.starts_with(*p))));',
 '    let app = window.app_handle().clone();',
 '    async_runtime::spawn_blocking(move || -> Result<(), String> {',
 '        if !enabled {',
@@ -112,7 +113,7 @@ const remoteRust = [
 '            if let Some(pet) = app.get_webview_window("remote-pet") { pet.hide().map_err(|e| e.to_string())?; }',
 '            return Ok(());',
 '        }',
-'        *REMOTE_PET.lock().unwrap() = Some(serde_json::json!({"role":role,"name":name.chars().take(24).collect::<String>(),"action":action,"simulated":simulated}));',
+'        *REMOTE_PET.lock().unwrap() = Some(serde_json::json!({"role":role,"name":name.chars().take(24).collect::<String>(),"action":action,"simulated":simulated,"image":image}));',
 '        if let Some(pet) = app.get_webview_window("remote-pet") { if !pet.is_visible().unwrap_or(false) { pet.show().map_err(|e| e.to_string())?; } return Ok(()); }',
 '        let config = app.config().app.windows.iter().find(|w| w.label == "remote-pet").ok_or("missing window config")?;',
 '        let pet = WebviewWindowBuilder::from_config(&app,config).map_err(|e|e.to_string())?.build().map_err(|e|e.to_string())?;',
@@ -155,7 +156,7 @@ const listener = [
 "      stage.classList.remove('couple-sticker-active');",
 "    };",
 "    function playSticker(src:string) {",
-"      restorePet(); const seq = stickerSequence; sharePetAction('sticker');",
+"      restorePet(); const seq = stickerSequence;",
 "      stickerLayer.onload = () => {",
 "        if(seq !== stickerSequence) return;",
 "        stickerLayer.hidden = false; stage.classList.add('couple-sticker-active');",
@@ -167,7 +168,7 @@ const listener = [
 "    void petWindow.listen<{text:string;image?:string|null}>('couple-message', ({ payload }) => {",
 "      if (!payload || typeof payload.text !== 'string') return;",
 "      const src = payload.image;",
-"      if (typeof src === 'string' && src.length <= 360000 && (src.startsWith('https://raw.githubusercontent.com/Away6v/oneno-pet/90a7bb6fdf27e3c001579ac2431cb510b38ad877/public/assets/') || /^data:image\\/(gif|png|jpeg|webp);base64,/.test(src))) {",
+"      if (typeof src === 'string' && src.length <= 4200000 && (src.startsWith('https://raw.githubusercontent.com/Away6v/oneno-pet/90a7bb6fdf27e3c001579ac2431cb510b38ad877/public/assets/') || /^data:image\\/(gif|png|jpeg|webp);base64,/.test(src))) {",
 "        playSticker(src);",
 "      }",
 "      if (payload.text) {",
