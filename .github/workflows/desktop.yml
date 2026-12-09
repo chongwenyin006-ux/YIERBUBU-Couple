@@ -64,10 +64,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $tag = 'desktop-v0.3.0'
+          $tag = 'desktop-v0.3.1'
           gh release view $tag --repo $env:GITHUB_REPOSITORY 2>$null
           if ($LASTEXITCODE -ne 0) {
-            gh release create $tag --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Windows Couple Desktop 0.3.0 Preview" --notes "Unofficial integration of RedIce007/YIERBUBU v0.1.0 and the couple companion. Windows runtime and real-world connectivity require testing. Unsigned preview; no automatic updater yet." --prerelease
+            gh release create $tag --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Windows Couple Desktop 0.3.1 Preview" --notes "Unofficial integration of RedIce007/YIERBUBU v0.1.0 and the couple companion. Windows runtime and real-world connectivity require testing. Unsigned preview; no automatic updater yet." --prerelease
             if ($LASTEXITCODE -ne 0) { throw 'Release creation failed' }
           }
           gh release upload $tag out/YIERBUBU-Couple-Setup.exe out/SHA256SUMS.txt out/UPSTREAM-LICENSE.txt --repo $env:GITHUB_REPOSITORY --clobber

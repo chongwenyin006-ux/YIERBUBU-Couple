@@ -25,7 +25,7 @@ patch('pet-menu.html','    <hr>\n    <button role="menuitem" data-action="hide">
 const config = JSON.parse(read('src-tauri/tauri.conf.json'));
 config.productName='YIERBUBU Couple';
 config.identifier='local.yierbubu.couple';
-config.version='0.3.0';
+config.version='0.3.1';
 config.app.windows.find(w=>w.label==='main').title='一二布布情侣桌宠';
 Object.assign(config.app.windows.find(w=>w.label==='pet-menu'),{width:220,height:240});
 config.app.windows.push({label:'couple',url:'couple.html',title:'一二布布 · 两个人的小窝',create:false,visible:false,width:1020,height:810,minWidth:420,minHeight:540,center:true,resizable:true});
