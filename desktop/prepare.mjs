@@ -27,21 +27,21 @@ fs.mkdirSync(path.join(base,'public/vendor'),{recursive:true});
 fs.copyFileSync(path.join(base,'node_modules/peerjs/dist/peerjs.min.js'),path.join(base,'public/vendor/peerjs.min.js'));
 patch('vite.config.ts',"'pet-menu.html'","'pet-menu.html', 'couple.html'");
 patch('pet-menu.html','    <button role="menuitem" data-action="settings">设置…</button>\n    <hr>','    <button role="menuitem" data-action="couple">情侣小窝 ♥</button>\n    <button role="menuitem" data-action="settings">基础设置（角色 / 大小）</button>\n    <hr>');
-patch('settings.html','<h1>桌宠设置</h1>','<h1>我的桌宠</h1><p>保留键鼠陪伴和摸头，情侣功能请从「情侣小窝」进入。</p>');
+patch('settings.html','<h1>桌宠设置</h1>','<h1>我的桌宠</h1><small>增强版开发与维护：一云</small><p>保留键鼠陪伴和摸头，情侣功能请从「情侣小窝」进入。</p>');
 patch('settings.html','<label class="switch-row">按键投影<input type="checkbox" name="keyProjection"></label>','<label class="switch-row" hidden>按键投影<input type="checkbox" name="keyProjection"></label>');
 
 
 const config = JSON.parse(read('src-tauri/tauri.conf.json'));
 config.productName='YIERBUBU Couple';
 config.identifier='local.yierbubu.couple';
-config.version='0.4.0';
+config.version='0.4.1';
 config.app.windows.find(w=>w.label==='main').title='一二布布情侣桌宠';
 Object.assign(config.app.windows.find(w=>w.label==='pet-menu'),{width:220,height:240});
 Object.assign(config.app.windows.find(w=>w.label==='settings'),{title:'我的桌宠 · 基础设置',height:400});
 config.app.security.capabilities[0].windows.push('couple');
-config.app.windows.push({label:'couple',url:'couple.html',title:'一二布布 · 两个人的小窝',create:false,visible:false,width:1020,height:810,minWidth:420,minHeight:540,center:true,resizable:true});
-config.bundle.publisher='YIERBUBU Couple (unofficial)';
-config.bundle.shortDescription='一二布布情侣桌宠（非官方增强版）';
+config.app.windows.push({label:'couple',url:'couple.html',title:'一云 · 一二布布情侣小窝',create:false,visible:false,width:1020,height:810,minWidth:420,minHeight:540,center:true,resizable:true});
+config.bundle.publisher='一云';
+config.bundle.shortDescription='一云 · 一二布布情侣桌宠（非官方增强版）';
 // The web companion uses local PeerJS code; no remotely loaded executable JS.
 write('src-tauri/tauri.conf.json',JSON.stringify(config,null,2)+'\n');
 
