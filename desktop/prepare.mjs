@@ -26,6 +26,10 @@ write('couple.html',html);
 fs.copyFileSync(new URL('./remote-pet.html',import.meta.url),path.join(base,'remote-pet.html'));
 fs.mkdirSync(path.join(base,'public/vendor'),{recursive:true});
 fs.copyFileSync(path.join(base,'node_modules/peerjs/dist/peerjs.min.js'),path.join(base,'public/vendor/peerjs.min.js'));
+fs.copyFileSync(new URL('../world3d.mjs',import.meta.url),path.join(base,'public/world3d.mjs'));
+fs.mkdirSync(path.join(base,'public/vendor/three'),{recursive:true});
+fs.cpSync(path.join(base,'node_modules/three/build'),path.join(base,'public/vendor/three'),{recursive:true});
+fs.copyFileSync(path.join(base,'node_modules/three/LICENSE'),path.join(base,'public/vendor/three/LICENSE.txt'));
 patch('vite.config.ts',"'pet-menu.html'","'pet-menu.html', 'couple.html', 'remote-pet.html'");
 const oldMenu=read('pet-menu.html');
 const menuBody = [
@@ -36,6 +40,7 @@ const menuBody = [
 '    <button role="menuitem" data-action="whisper">✉　悄悄话</button>',
 '    <button role="menuitem" data-action="stickers">☺　表情动作库</button>',
 '    <button role="menuitem" data-action="care">♡　养成小家</button>',
+'    <button role="menuitem" data-action="world">🏠　3D 小世界</button>',
 '    <button role="menuitem" data-action="games">🎮　情侣小游戏</button>',
 '    <button role="menuitem" data-action="test">🧪　私人测试</button>',
 '    <hr>',
@@ -57,9 +62,9 @@ patch('settings.html','<label class="switch-row">按键投影<input type="checkb
 const config = JSON.parse(read('src-tauri/tauri.conf.json'));
 config.productName='YIERBUBU Couple';
 config.identifier='local.yierbubu.couple';
-config.version='0.9.0';
+config.version='1.0.0';
 config.app.windows.find(w=>w.label==='main').title='一二布布情侣桌宠';
-Object.assign(config.app.windows.find(w=>w.label==='pet-menu'),{width:245,height:471});
+Object.assign(config.app.windows.find(w=>w.label==='pet-menu'),{width:245,height:503});
 Object.assign(config.app.windows.find(w=>w.label==='settings'),{title:'我的桌宠 · 基础设置',height:400});
 config.app.security.capabilities[0].windows.push('couple','remote-pet');
 config.app.windows.push({label:'remote-pet',url:'remote-pet.html',title:'一云 · 另一半的桌宠',create:false,visible:false,focus:false,width:224,height:218,x:80,y:140,transparent:true,decorations:false,shadow:false,alwaysOnTop:true,resizable:false,skipTaskbar:true});
@@ -69,8 +74,8 @@ config.bundle.shortDescription='一云 · 一二布布情侣桌宠（非官方�
 // The web companion uses local PeerJS code; no remotely loaded executable JS.
 write('src-tauri/tauri.conf.json',JSON.stringify(config,null,2)+'\n');
 
-patch('src-tauri/src/desktop.rs','    Reset,\n    Quit,\n}', '    Reset,\n    Couple,\n    Shout,\n    Whisper,\n    Stickers,\n    Games,\n    Care,\n    Test,\n    Update,\n    Quit,\n}');
-patch('src-tauri/src/desktop.rs','            MenuAction::Quit => unreachable!(),', '            MenuAction::Couple | MenuAction::Shout | MenuAction::Whisper | MenuAction::Stickers | MenuAction::Games | MenuAction::Care | MenuAction::Test | MenuAction::Update => {\n                let route = match action { MenuAction::Shout => "shout", MenuAction::Whisper => "whisper", MenuAction::Stickers => "stickers", MenuAction::Games => "games", MenuAction::Care => "care", MenuAction::Test => "test", MenuAction::Update => "about", _ => "home" };\n                *COUPLE_ROUTE.lock().unwrap() = Some(route);\n                let app = app.clone();\n                async_runtime::spawn_blocking(move || {\n                    if let Err(error) = show_couple(&app) { eprintln!("打开情侣小窝失败: {error}"); }\n                });\n            }\n            MenuAction::Quit => unreachable!(),');
+patch('src-tauri/src/desktop.rs','    Reset,\n    Quit,\n}', '    Reset,\n    Couple,\n    Shout,\n    Whisper,\n    Stickers,\n    Games,\n    Care,\n    World,\n    Test,\n    Update,\n    Quit,\n}');
+patch('src-tauri/src/desktop.rs','            MenuAction::Quit => unreachable!(),', '            MenuAction::Couple | MenuAction::Shout | MenuAction::Whisper | MenuAction::Stickers | MenuAction::Games | MenuAction::Care | MenuAction::World | MenuAction::Test | MenuAction::Update => {\n                let route = match action { MenuAction::Shout => "shout", MenuAction::Whisper => "whisper", MenuAction::Stickers => "stickers", MenuAction::Games => "games", MenuAction::Care => "care", MenuAction::World => "world", MenuAction::Test => "test", MenuAction::Update => "about", _ => "home" };\n                *COUPLE_ROUTE.lock().unwrap() = Some(route);\n                let app = app.clone();\n                async_runtime::spawn_blocking(move || {\n                    if let Err(error) = show_couple(&app) { eprintln!("打开情侣小窝失败: {error}"); }\n                });\n            }\n            MenuAction::Quit => unreachable!(),');
 const rust = [
 '#[tauri::command]',
 'pub fn couple_open_update(window: WebviewWindow, version: String) -> Result<(), String> {',
