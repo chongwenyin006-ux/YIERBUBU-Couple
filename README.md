@@ -5,6 +5,9 @@
 ## Windows 安装
 在 [Releases](https://github.com/chongwenyin006-ux/YIERBUBU-Couple/releases) 中选择已经构建成功的版本，下载 YIERBUBU-Couple-Setup.exe。退出旧版再安装。预览版本未签名，尚无程序内自动更新。
 
+## V0.5.0
+全新的「一云」右键菜单及分区小窝界面，可直接进入桌面喊话、悄悄话、表情动作、小游戏和私人测试。
+
 ## 功能
 - 保留原版键鼠陪伴及摸头互动。
 - 情侣配对、桌面喊话与悄悄话分开、表情动作预览、私人测试模式。
