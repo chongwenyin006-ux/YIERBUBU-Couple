@@ -3,7 +3,10 @@
 **增强版开发与维护：一云。** 基于 RedIce007/YIERBUBU v0.1.0 的非官方同人增强项目，非角色官方作品。
 
 ## Windows 安装
-在 [Releases](https://github.com/chongwenyin006-ux/YIERBUBU-Couple/releases) 中选择已经构建成功的版本，下载 YIERBUBU-Couple-Setup.exe。退出旧版再安装。预览版本未签名，尚无程序内自动更新。
+在 [Releases](https://github.com/chongwenyin006-ux/YIERBUBU-Couple/releases) 中选择已经构建成功的版本，下载 YIERBUBU-Couple-Setup.exe。退出旧版再安装。预览版本未签名，支持程序内检查及下载入口，尚不支持自动安装。
+
+## V0.8.0
+右键菜单「检查更新」进入版本页面。打开情侣小窝时自动检查公开 Releases，之后每六小时尝试检查；只提示已发布且包含安装包的更高版本。用户确认后打开浏览器下载，不自动执行未签名 EXE。需退出旧版后手动安装。
 
 ## V0.7.0
 本地表情库：文件夹递归导入、SHA-256 精确去重、内置素材按 Git blob SHA-1 合并、自动分类和手动修改、IndexedDB 保存、独立预览和发送。每张 3 MB，库总计 250 MB；自定义联网分享限 256 KB，不保证视觉相似去重。双方均需新版才支持选中表情动作同步。清除本地应用数据会删除库。

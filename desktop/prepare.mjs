@@ -38,6 +38,7 @@ const menuBody = [
 '    <button role="menuitem" data-action="games">🎮　情侣小游戏</button>',
 '    <button role="menuitem" data-action="test">🧪　私人测试</button>',
 '    <hr>',
+'    <button role="menuitem" data-action="update">↻　检查更新</button>',
 '    <button role="menuitem" data-action="settings">⚙　基础设置</button>',
 '    <button role="menuitem" data-action="pause" id="pause">暂停键鼠响应</button>',
 '    <button role="menuitem" data-action="reset">重置桌宠位置</button>',
@@ -55,9 +56,9 @@ patch('settings.html','<label class="switch-row">按键投影<input type="checkb
 const config = JSON.parse(read('src-tauri/tauri.conf.json'));
 config.productName='YIERBUBU Couple';
 config.identifier='local.yierbubu.couple';
-config.version='0.7.0';
+config.version='0.8.0';
 config.app.windows.find(w=>w.label==='main').title='一二布布情侣桌宠';
-Object.assign(config.app.windows.find(w=>w.label==='pet-menu'),{width:245,height:407});
+Object.assign(config.app.windows.find(w=>w.label==='pet-menu'),{width:245,height:439});
 Object.assign(config.app.windows.find(w=>w.label==='settings'),{title:'我的桌宠 · 基础设置',height:400});
 config.app.security.capabilities[0].windows.push('couple','remote-pet');
 config.app.windows.push({label:'remote-pet',url:'remote-pet.html',title:'一云 · 另一半的桌宠',create:false,visible:false,focus:false,width:224,height:218,x:80,y:140,transparent:true,decorations:false,shadow:false,alwaysOnTop:true,resizable:false,skipTaskbar:true});
@@ -67,9 +68,23 @@ config.bundle.shortDescription='一云 · 一二布布情侣桌宠（非官方�
 // The web companion uses local PeerJS code; no remotely loaded executable JS.
 write('src-tauri/tauri.conf.json',JSON.stringify(config,null,2)+'\n');
 
-patch('src-tauri/src/desktop.rs','    Reset,\n    Quit,\n}', '    Reset,\n    Couple,\n    Shout,\n    Whisper,\n    Stickers,\n    Games,\n    Test,\n    Quit,\n}');
-patch('src-tauri/src/desktop.rs','            MenuAction::Quit => unreachable!(),', '            MenuAction::Couple | MenuAction::Shout | MenuAction::Whisper | MenuAction::Stickers | MenuAction::Games | MenuAction::Test => {\n                let route = match action { MenuAction::Shout => "shout", MenuAction::Whisper => "whisper", MenuAction::Stickers => "stickers", MenuAction::Games => "games", MenuAction::Test => "test", _ => "home" };\n                *COUPLE_ROUTE.lock().unwrap() = Some(route);\n                let app = app.clone();\n                async_runtime::spawn_blocking(move || {\n                    if let Err(error) = show_couple(&app) { eprintln!("打开情侣小窝失败: {error}"); }\n                });\n            }\n            MenuAction::Quit => unreachable!(),');
+patch('src-tauri/src/desktop.rs','    Reset,\n    Quit,\n}', '    Reset,\n    Couple,\n    Shout,\n    Whisper,\n    Stickers,\n    Games,\n    Test,\n    Update,\n    Quit,\n}');
+patch('src-tauri/src/desktop.rs','            MenuAction::Quit => unreachable!(),', '            MenuAction::Couple | MenuAction::Shout | MenuAction::Whisper | MenuAction::Stickers | MenuAction::Games | MenuAction::Test | MenuAction::Update => {\n                let route = match action { MenuAction::Shout => "shout", MenuAction::Whisper => "whisper", MenuAction::Stickers => "stickers", MenuAction::Games => "games", MenuAction::Test => "test", MenuAction::Update => "about", _ => "home" };\n                *COUPLE_ROUTE.lock().unwrap() = Some(route);\n                let app = app.clone();\n                async_runtime::spawn_blocking(move || {\n                    if let Err(error) = show_couple(&app) { eprintln!("打开情侣小窝失败: {error}"); }\n                });\n            }\n            MenuAction::Quit => unreachable!(),');
 const rust = [
+'#[tauri::command]',
+'pub fn couple_open_update(window: WebviewWindow, version: String) -> Result<(), String> {',
+'    if window.label() != "couple" { return Err("invalid source".into()); }',
+'    let parts: Vec<&str> = version.split(".").collect();',
+'    if parts.len() != 3 || parts.iter().any(|p| p.is_empty() || p.len() > 5 || !p.bytes().all(|b| b.is_ascii_digit())) { return Err("invalid version".into()); }',
+'    let url = format!("https://github.com/chongwenyin006-ux/YIERBUBU-Couple/releases/download/desktop-v{}/YIERBUBU-Couple-Setup.exe", version);',
+'    #[cfg(windows)]',
+'    let program = "explorer.exe";',
+'    #[cfg(target_os = "macos")]',
+'    let program = "open";',
+'    #[cfg(not(any(windows,target_os = "macos")))]',
+'    let program = "xdg-open";',
+'    std::process::Command::new(program).arg(url).spawn().map(|_| ()).map_err(|e| e.to_string())',
+'}',
 'static COUPLE_ROUTE: Mutex<Option<&static str>> = Mutex::new(None);'.replace('&static','&' + "'static"),
 '#[tauri::command]',
 'pub fn couple_take_route(window: WebviewWindow) -> Option<String> {',
@@ -134,7 +149,7 @@ const remoteRust = [
 '}'
 ].join('\n');
 write('src-tauri/src/desktop.rs',read('src-tauri/src/desktop.rs')+'\n'+rust+'\n'+remoteRust+'\n');
-patch('src-tauri/src/main.rs','            desktop::get_pet_settings,','            desktop::get_pet_settings,\n            desktop::couple_notify,\n            desktop::couple_activity,\n            desktop::couple_take_route,\n            desktop::couple_remote_update,\n            desktop::couple_remote_snapshot,\n            desktop::couple_remote_hide,');
+patch('src-tauri/src/main.rs','            desktop::get_pet_settings,','            desktop::get_pet_settings,\n            desktop::couple_notify,\n            desktop::couple_activity,\n            desktop::couple_take_route,\n            desktop::couple_remote_update,\n            desktop::couple_remote_snapshot,\n            desktop::couple_remote_hide,\n            desktop::couple_open_update,');
 patch('src-tauri/src/main.rs','            if window.label() == "pet-menu" {','            if window.label() == "couple" {\n                if let tauri::WindowEvent::CloseRequested { api, .. } = event {\n                    api.prevent_close(); let _ = window.hide();\n                }\n            }\n            if window.label() == "pet-menu" {');
 patch('src/main.ts','  function hold(source: string, key: KeyPlacement, fromKeyboard = false): void {','  let lastShareTime = 0, lastSharedAction = "";\n  function sharePetAction(action:string) {\n    const now = performance.now(); if (action === lastSharedAction && now - lastShareTime < 900) return;\n    lastShareTime = now; lastSharedAction = action;\n    void tauri?.core.invoke("couple_activity",{action}).catch(console.error);\n  }\n  function hold(source: string, key: KeyPlacement, fromKeyboard = false): void {\n    if (fromKeyboard) sharePetAction("typing");');
 patch('src/main.ts','  function moveMouse(deltaX: number, deltaY: number): void {','  function moveMouse(deltaX: number, deltaY: number): void {\n    sharePetAction("mouse");');
