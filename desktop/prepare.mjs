@@ -16,6 +16,9 @@ html = one(html, 'if(!mine)alertMini(text||\'发来一个表情包\',src)', 'if(
 html = html.replace(/<a href="https:\/\/github\.com\/[^"]+" target="_blank" rel="noopener noreferrer">([^<]+)<\/a>/g,'<span>$1</span>');
 html = one(html, '这是独立网页伴侣，不是原桌宠 EXE。', '这是原版桌宠内置的情侣窗口。关闭窗口会隐藏小窝，保持配对；退出桌宠会断开。');
 html = one(html, '<button id="mini">小窝小窗</button>', '<button id="mini" hidden>小窝小窗</button>');
+html = one(html, 'function sendSticker(o){if(!paired)', 'function sendSticker(o){void window.__TAURI__?.core.invoke("couple_notify",{text:"",image:o.url}).catch(console.error);if(!paired)');
+html = one(html, "if(!paired){alertMini(o.label,o.url);return}", "if(!paired){hint(\'已在桌宠上预览：\'+o.label);return}");
+html = one(html, '<h2>表情包乐园 <small id="count"></small></h2>', '<h2>表情包乐园 <small id="count"></small></h2><small>点击表情：桌宠本体播放约 6 秒，然后自动恢复；已配对时也会发给对方。</small>');
 write('couple.html',html);
 fs.mkdirSync(path.join(base,'public/vendor'),{recursive:true});
 fs.copyFileSync(path.join(base,'node_modules/peerjs/dist/peerjs.min.js'),path.join(base,'public/vendor/peerjs.min.js'));
@@ -25,7 +28,7 @@ patch('pet-menu.html','    <hr>\n    <button role="menuitem" data-action="hide">
 const config = JSON.parse(read('src-tauri/tauri.conf.json'));
 config.productName='YIERBUBU Couple';
 config.identifier='local.yierbubu.couple';
-config.version='0.3.1';
+config.version='0.3.2';
 config.app.windows.find(w=>w.label==='main').title='一二布布情侣桌宠';
 Object.assign(config.app.windows.find(w=>w.label==='pet-menu'),{width:220,height:240});
 config.app.windows.push({label:'couple',url:'couple.html',title:'一二布布 · 两个人的小窝',create:false,visible:false,width:1020,height:810,minWidth:420,minHeight:540,center:true,resizable:true});
@@ -62,20 +65,41 @@ const listener = [
 "    coupleBubble.className = 'couple-bubble';",
 "    coupleBubble.hidden = true;",
 "    coupleBubble.setAttribute('role','status');",
-"    document.querySelector('.scene-stage')?.append(coupleBubble);",
-"    let coupleTimer: number | undefined;",
+"    const stage = document.querySelector<HTMLElement>('.scene-stage')!;",
+"    stage.append(coupleBubble);",
+"    const stickerLayer = document.createElement('img');",
+"    stickerLayer.className = 'couple-sticker-body'; stickerLayer.hidden = true; stickerLayer.alt = '桌宠表情动作';",
+"    stage.append(stickerLayer);",
+"    let coupleTimer: number | undefined, stickerTimer: number | undefined, stickerSequence = 0;",
+"    const restorePet = () => {",
+"      stickerSequence++; window.clearTimeout(stickerTimer);",
+"      stickerLayer.hidden = true; stickerLayer.onload = null; stickerLayer.onerror = null; stickerLayer.removeAttribute('src');",
+"      stage.classList.remove('couple-sticker-active');",
+"    };",
+"    function playSticker(src:string) {",
+"      restorePet(); const seq = stickerSequence;",
+"      stickerLayer.onload = () => {",
+"        if(seq !== stickerSequence) return;",
+"        stickerLayer.hidden = false; stage.classList.add('couple-sticker-active');",
+"        window.clearTimeout(stickerTimer); stickerTimer = window.setTimeout(restorePet,6000);",
+"      };",
+"      stickerLayer.onerror = () => { if(seq === stickerSequence) restorePet(); };",
+"      stickerTimer = window.setTimeout(restorePet,12000); stickerLayer.src = src;",
+"    }",
 "    void petWindow.listen<{text:string;image?:string|null}>('couple-message', ({ payload }) => {",
 "      if (!payload || typeof payload.text !== 'string') return;",
-"      coupleBubble.replaceChildren(document.createTextNode(payload.text.slice(0,180)));",
 "      const src = payload.image;",
 "      if (typeof src === 'string' && src.length <= 360000 && (src.startsWith('https://raw.githubusercontent.com/Away6v/oneno-pet/90a7bb6fdf27e3c001579ac2431cb510b38ad877/public/assets/') || /^data:image\\/(gif|png|jpeg|webp);base64,/.test(src))) {",
-"        const img = document.createElement('img'); img.src = src; img.alt = '情侣表情包'; coupleBubble.append(img);",
+"        playSticker(src);",
 "      }",
-"      coupleBubble.hidden = false;",
-"      window.clearTimeout(coupleTimer);",
-"      coupleTimer = window.setTimeout(() => { coupleBubble.hidden = true; coupleBubble.replaceChildren(); }, 8500);",
-"    }).catch(console.error);"
+"      if (payload.text) {",
+"        coupleBubble.replaceChildren(document.createTextNode(payload.text.slice(0,180))); coupleBubble.hidden = false;",
+"        window.clearTimeout(coupleTimer);",
+"        coupleTimer = window.setTimeout(() => { coupleBubble.hidden = true; coupleBubble.replaceChildren(); }, 8500);",
+"      }",
+"    }).catch(console.error);",
+"    void petWindow.listen('pet-exit', restorePet);"
 ].join('\n');
 patch('src/main.ts',"    void petWindow.listen('pet-exit', () => {",listener+"\n    void petWindow.listen('pet-exit', () => {");
-write('src/style.css',read('src/style.css')+'\n.couple-bubble{position:absolute;z-index:50;top:2%;left:7%;right:7%;padding:7px 10px;border:1px solid #d7a6ab;border-radius:13px;background:#fff8f2ee;color:#78434b;box-shadow:0 2px 10px #65443a33;font-size:clamp(10px,4cqw,14px);line-height:1.25;text-align:center;overflow-wrap:anywhere;max-height:42%;overflow:hidden;pointer-events:none}.couple-bubble img{display:block;max-height:65px;max-width:75%;object-fit:contain;margin:3px auto 0}.couple-bubble[hidden]{display:none!important}\n');
+write('src/style.css',read('src/style.css')+'\n.couple-bubble{position:absolute;z-index:50;top:2%;left:7%;right:7%;padding:7px 10px;border:1px solid #d7a6ab;border-radius:13px;background:#fff8f2ee;color:#78434b;box-shadow:0 2px 10px #65443a33;font-size:clamp(10px,4cqw,14px);line-height:1.25;text-align:center;overflow-wrap:anywhere;max-height:42%;overflow:hidden;pointer-events:none}.couple-bubble img{display:block;max-height:65px;max-width:75%;object-fit:contain;margin:3px auto 0}.couple-bubble[hidden]{display:none!important}.couple-sticker-body{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:45;pointer-events:none}.couple-sticker-body[hidden]{display:none!important}.couple-sticker-active #bear-scene,.couple-sticker-active #key-projections{opacity:0}\n');
 console.log('Prepared pinned upstream desktop source with native couple window and received-message overlay.');
