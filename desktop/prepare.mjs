@@ -1,0 +1,81 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+const [base, website] = process.argv.slice(2);
+if (!base || !website) throw new Error('Usage: node prepare.mjs UPSTREAM_DIR WEBSITE_HTML');
+const read = p => fs.readFileSync(path.join(base,p),'utf8');
+const write = (p,s) => fs.writeFileSync(path.join(base,p),s,'utf8');
+function one(s,a,b) {
+  if (s.split(a).length !== 2) throw new Error('Expected exactly one patch anchor: '+a.slice(0,100));
+  return s.replace(a,()=>b);
+}
+function patch(p,a,b){write(p,one(read(p),a,b))}
+const source = fs.readFileSync(website,'utf8');
+let html = one(source, 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js', './vendor/peerjs.min.js');
+html = one(html, 'if(!mine)alertMini(text||\'发来一个表情包\',src)', 'if(!mine){alertMini(text||"发来一个表情包",src);void window.__TAURI__?.core.invoke("couple_notify",{text:(other.name+"："+(text||"发来一个表情包")).slice(0,180),image:src||null}).catch(console.error)}');
+html = html.replace(/<a href="https:\/\/github\.com\/[^"]+" target="_blank" rel="noopener noreferrer">([^<]+)<\/a>/g,'<span>$1</span>');
+html = one(html, '这是独立网页伴侣，不是原桌宠 EXE。', '这是原版桌宠内置的情侣窗口。关闭窗口会隐藏小窝，保持配对；退出桌宠会断开。');
+html = one(html, '<button id="mini">小窝小窗</button>', '<button id="mini" hidden>小窝小窗</button>');
+write('couple.html',html);
+fs.mkdirSync(path.join(base,'public/vendor'),{recursive:true});
+fs.copyFileSync(path.join(base,'node_modules/peerjs/dist/peerjs.min.js'),path.join(base,'public/vendor/peerjs.min.js'));
+patch('vite.config.ts',"'pet-menu.html'","'pet-menu.html', 'couple.html'");
+patch('pet-menu.html','    <hr>\n    <button role="menuitem" data-action="hide">','    <button role="menuitem" data-action="couple">情侣小窝 / 小游戏 ♥</button>\n    <hr>\n    <button role="menuitem" data-action="hide">');
+
+const config = JSON.parse(read('src-tauri/tauri.conf.json'));
+config.productName='YIERBUBU Couple';
+config.identifier='local.yierbubu.couple';
+config.version='0.3.0';
+config.app.windows.find(w=>w.label==='main').title='一二布布情侣桌宠';
+Object.assign(config.app.windows.find(w=>w.label==='pet-menu'),{width:220,height:240});
+config.app.windows.push({label:'couple',url:'couple.html',title:'一二布布 · 两个人的小窝',create:false,visible:false,width:1020,height:810,minWidth:420,minHeight:540,center:true,resizable:true});
+config.bundle.publisher='YIERBUBU Couple (unofficial)';
+config.bundle.shortDescription='一二布布情侣桌宠（非官方增强版）';
+// The web companion uses local PeerJS code; no remotely loaded executable JS.
+write('src-tauri/tauri.conf.json',JSON.stringify(config,null,2)+'\n');
+
+patch('src-tauri/src/desktop.rs','    Reset,\n    Quit,\n}', '    Reset,\n    Couple,\n    Quit,\n}');
+patch('src-tauri/src/desktop.rs','            MenuAction::Quit => unreachable!(),', '            MenuAction::Couple => {\n                let app = app.clone();\n                async_runtime::spawn_blocking(move || {\n                    if let Err(error) = show_couple(&app) { eprintln!("打开情侣小窝失败: {error}"); }\n                });\n            }\n            MenuAction::Quit => unreachable!(),');
+const rust = [
+'fn show_couple(app: &AppHandle) -> tauri::Result<()> {',
+'    if let Some(window) = app.get_webview_window("couple") {',
+'        window.unminimize()?; window.show()?; return window.set_focus();',
+'    }',
+'    let config = app.config().app.windows.iter().find(|w| w.label == "couple").expect("couple window config");',
+'    let window = WebviewWindowBuilder::from_config(app, config)?.build()?;',
+'    window.show()?; window.set_focus()',
+'}',
+'',
+'#[tauri::command]',
+'pub fn couple_notify(window: WebviewWindow, text: String, image: Option<String>) -> Result<(), String> {',
+'    if window.label() != "couple" { return Err("仅情侣小窝可以发送互动".into()); }',
+'    let text: String = text.chars().take(180).collect();',
+'    let image = image.filter(|s| s.len() <= 360_000 && (s.starts_with("https://raw.githubusercontent.com/Away6v/oneno-pet/90a7bb6fdf27e3c001579ac2431cb510b38ad877/public/assets/") || ["data:image/gif;base64,", "data:image/png;base64,", "data:image/jpeg;base64,", "data:image/webp;base64,"].iter().any(|p| s.starts_with(*p))));',
+'    window.app_handle().emit_to("main", "couple-message", serde_json::json!({"text":text,"image":image})).map_err(|e| e.to_string())',
+'}'
+].join('\n');
+write('src-tauri/src/desktop.rs',read('src-tauri/src/desktop.rs')+'\n'+rust+'\n');
+patch('src-tauri/src/main.rs','            desktop::get_pet_settings,','            desktop::get_pet_settings,\n            desktop::couple_notify,');
+patch('src-tauri/src/main.rs','            if window.label() == "pet-menu" {','            if window.label() == "couple" {\n                if let tauri::WindowEvent::CloseRequested { api, .. } = event {\n                    api.prevent_close(); let _ = window.hide();\n                }\n            }\n            if window.label() == "pet-menu" {');
+const listener = [
+"    const coupleBubble = document.createElement('div');",
+"    coupleBubble.className = 'couple-bubble';",
+"    coupleBubble.hidden = true;",
+"    coupleBubble.setAttribute('role','status');",
+"    document.querySelector('.scene-stage')?.append(coupleBubble);",
+"    let coupleTimer: number | undefined;",
+"    void petWindow.listen<{text:string;image?:string|null}>('couple-message', ({ payload }) => {",
+"      if (!payload || typeof payload.text !== 'string') return;",
+"      coupleBubble.replaceChildren(document.createTextNode(payload.text.slice(0,180)));",
+"      const src = payload.image;",
+"      if (typeof src === 'string' && src.length <= 360000 && (src.startsWith('https://raw.githubusercontent.com/Away6v/oneno-pet/90a7bb6fdf27e3c001579ac2431cb510b38ad877/public/assets/') || /^data:image\\/(gif|png|jpeg|webp);base64,/.test(src))) {",
+"        const img = document.createElement('img'); img.src = src; img.alt = '情侣表情包'; coupleBubble.append(img);",
+"      }",
+"      coupleBubble.hidden = false;",
+"      window.clearTimeout(coupleTimer);",
+"      coupleTimer = window.setTimeout(() => { coupleBubble.hidden = true; coupleBubble.replaceChildren(); }, 8500);",
+"    }).catch(console.error);"
+].join('\n');
+patch('src/main.ts',"    void petWindow.listen('pet-exit', () => {",listener+"\n    void petWindow.listen('pet-exit', () => {");
+write('src/style.css',read('src/style.css')+'\n.couple-bubble{position:absolute;z-index:50;top:2%;left:7%;right:7%;padding:7px 10px;border:1px solid #d7a6ab;border-radius:13px;background:#fff8f2ee;color:#78434b;box-shadow:0 2px 10px #65443a33;font-size:clamp(10px,4cqw,14px);line-height:1.25;text-align:center;overflow-wrap:anywhere;max-height:42%;overflow:hidden;pointer-events:none}.couple-bubble img{display:block;max-height:65px;max-width:75%;object-fit:contain;margin:3px auto 0}.couple-bubble[hidden]{display:none!important}\n');
+console.log('Prepared pinned upstream desktop source with native couple window and received-message overlay.');
