@@ -12,7 +12,10 @@ function one(s,a,b) {
 function patch(p,a,b){write(p,one(read(p),a,b))}
 const source = fs.readFileSync(website,'utf8').replace(/\r\n/g,'\n');
 let html = one(source, 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js', './vendor/peerjs.min.js');
-html = one(html, 'if(!mine)alertMini(text||\'发来一个表情包\',src)', 'if(!mine){alertMini(text||"发来一个表情包",src);void window.__TAURI__?.core.invoke("couple_notify",{text:(other.name+"："+(text||"发来一个表情包")).slice(0,180),image:src||null}).catch(console.error)}');
+html = one(html, "if(!mine&&src)alertMini('发来一个表情包',src);", "if(!mine&&src){alertMini('发来一个表情包',src);void window.__TAURI__?.core.invoke('couple_notify',{text:'',image:src}).catch(console.error);}");
+html = one(html, "alertMini(text,'');}", "alertMini(text,'');void window.__TAURI__?.core.invoke('couple_notify',{text:(other.name+'：'+text).slice(0,180),image:null}).catch(console.error);}");
+html = one(html, "window.addEventListener('pagehide'", "void window.__TAURI__?.window.getCurrentWindow().listen('couple-activity',({payload})=>localActivity(payload)).catch(console.error);window.addEventListener('pagehide'");
+
 html = html.replace(/<a href="https:\/\/github\.com\/[^"]+" target="_blank" rel="noopener noreferrer">([^<]+)<\/a>/g,'<span>$1</span>');
 html = one(html, '这是独立网页伴侣，不是原桌宠 EXE。', '这是原版桌宠内置的情侣窗口。关闭窗口会隐藏小窝，保持配对；退出桌宠会断开。');
 html = one(html, '<button id="mini">小窝小窗</button>', '<button id="mini" hidden>小窝小窗</button>');
@@ -23,14 +26,19 @@ write('couple.html',html);
 fs.mkdirSync(path.join(base,'public/vendor'),{recursive:true});
 fs.copyFileSync(path.join(base,'node_modules/peerjs/dist/peerjs.min.js'),path.join(base,'public/vendor/peerjs.min.js'));
 patch('vite.config.ts',"'pet-menu.html'","'pet-menu.html', 'couple.html'");
-patch('pet-menu.html','    <hr>\n    <button role="menuitem" data-action="hide">','    <button role="menuitem" data-action="couple">情侣小窝 / 小游戏 ♥</button>\n    <hr>\n    <button role="menuitem" data-action="hide">');
+patch('pet-menu.html','    <button role="menuitem" data-action="settings">设置…</button>\n    <hr>','    <button role="menuitem" data-action="couple">情侣小窝 ♥</button>\n    <button role="menuitem" data-action="settings">基础设置（角色 / 大小）</button>\n    <hr>');
+patch('settings.html','<h1>桌宠设置</h1>','<h1>我的桌宠</h1><p>保留键鼠陪伴和摸头，情侣功能请从「情侣小窝」进入。</p>');
+patch('settings.html','<label class="switch-row">按键投影<input type="checkbox" name="keyProjection"></label>','<label class="switch-row" hidden>按键投影<input type="checkbox" name="keyProjection"></label>');
+
 
 const config = JSON.parse(read('src-tauri/tauri.conf.json'));
 config.productName='YIERBUBU Couple';
 config.identifier='local.yierbubu.couple';
-config.version='0.3.2';
+config.version='0.4.0';
 config.app.windows.find(w=>w.label==='main').title='一二布布情侣桌宠';
 Object.assign(config.app.windows.find(w=>w.label==='pet-menu'),{width:220,height:240});
+Object.assign(config.app.windows.find(w=>w.label==='settings'),{title:'我的桌宠 · 基础设置',height:400});
+config.app.security.capabilities[0].windows.push('couple');
 config.app.windows.push({label:'couple',url:'couple.html',title:'一二布布 · 两个人的小窝',create:false,visible:false,width:1020,height:810,minWidth:420,minHeight:540,center:true,resizable:true});
 config.bundle.publisher='YIERBUBU Couple (unofficial)';
 config.bundle.shortDescription='一二布布情侣桌宠（非官方增强版）';
@@ -55,11 +63,20 @@ const rust = [
 '    let text: String = text.chars().take(180).collect();',
 '    let image = image.filter(|s| s.len() <= 360_000 && (s.starts_with("https://raw.githubusercontent.com/Away6v/oneno-pet/90a7bb6fdf27e3c001579ac2431cb510b38ad877/public/assets/") || ["data:image/gif;base64,", "data:image/png;base64,", "data:image/jpeg;base64,", "data:image/webp;base64,"].iter().any(|p| s.starts_with(*p))));',
 '    window.app_handle().emit_to("main", "couple-message", serde_json::json!({"text":text,"image":image})).map_err(|e| e.to_string())',
+'}',
+'#[tauri::command]',
+'pub fn couple_activity(window: WebviewWindow, action: String) -> Result<(), String> {',
+'    if window.label() != "main" { return Err("invalid source".into()); }',
+'    if !["idle","typing","mouse","rub","sticker"].contains(&action.as_str()) { return Err("invalid action".into()); }',
+'    window.app_handle().emit_to("couple", "couple-activity", action).map_err(|e| e.to_string())',
 '}'
 ].join('\n');
 write('src-tauri/src/desktop.rs',read('src-tauri/src/desktop.rs')+'\n'+rust+'\n');
-patch('src-tauri/src/main.rs','            desktop::get_pet_settings,','            desktop::get_pet_settings,\n            desktop::couple_notify,');
+patch('src-tauri/src/main.rs','            desktop::get_pet_settings,','            desktop::get_pet_settings,\n            desktop::couple_notify,\n            desktop::couple_activity,');
 patch('src-tauri/src/main.rs','            if window.label() == "pet-menu" {','            if window.label() == "couple" {\n                if let tauri::WindowEvent::CloseRequested { api, .. } = event {\n                    api.prevent_close(); let _ = window.hide();\n                }\n            }\n            if window.label() == "pet-menu" {');
+patch('src/main.ts','  function hold(source: string, key: KeyPlacement, fromKeyboard = false): void {','  let lastShareTime = 0, lastSharedAction = "";\n  function sharePetAction(action:string) {\n    const now = performance.now(); if (action === lastSharedAction && now - lastShareTime < 900) return;\n    lastShareTime = now; lastSharedAction = action;\n    void tauri?.core.invoke("couple_activity",{action}).catch(console.error);\n  }\n  function hold(source: string, key: KeyPlacement, fromKeyboard = false): void {\n    if (fromKeyboard) sharePetAction("typing");');
+patch('src/main.ts','  function moveMouse(deltaX: number, deltaY: number): void {','  function moveMouse(deltaX: number, deltaY: number): void {\n    sharePetAction("mouse");');
+patch('src/main.ts','    if (headRubGesture?.pointerId === event.pointerId) {','    if (headRubGesture?.pointerId === event.pointerId) {\n      sharePetAction("rub");');
 const listener = [
 "    const coupleBubble = document.createElement('div');",
 "    coupleBubble.className = 'couple-bubble';",
@@ -77,7 +94,7 @@ const listener = [
 "      stage.classList.remove('couple-sticker-active');",
 "    };",
 "    function playSticker(src:string) {",
-"      restorePet(); const seq = stickerSequence;",
+"      restorePet(); const seq = stickerSequence; sharePetAction('sticker');",
 "      stickerLayer.onload = () => {",
 "        if(seq !== stickerSequence) return;",
 "        stickerLayer.hidden = false; stage.classList.add('couple-sticker-active');",
