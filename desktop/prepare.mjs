@@ -23,9 +23,10 @@ html = one(html, 'function sendSticker(o){if(!paired)', 'function sendSticker(o)
 html = one(html, "if(!paired){alertMini(o.label,o.url);return}", "if(!paired){hint(\'已在桌宠上预览：\'+o.label);return}");
 html = one(html, '<h2>表情包乐园 <small id="count"></small></h2>', '<h2>表情包乐园 <small id="count"></small></h2><small>点击表情：桌宠本体播放约 6 秒，然后自动恢复；已配对时也会发给对方。</small>');
 write('couple.html',html);
+fs.copyFileSync(new URL('./remote-pet.html',import.meta.url),path.join(base,'remote-pet.html'));
 fs.mkdirSync(path.join(base,'public/vendor'),{recursive:true});
 fs.copyFileSync(path.join(base,'node_modules/peerjs/dist/peerjs.min.js'),path.join(base,'public/vendor/peerjs.min.js'));
-patch('vite.config.ts',"'pet-menu.html'","'pet-menu.html', 'couple.html'");
+patch('vite.config.ts',"'pet-menu.html'","'pet-menu.html', 'couple.html', 'remote-pet.html'");
 const oldMenu=read('pet-menu.html');
 const menuBody = [
 '  <div role="menu" aria-label="一云情侣桌宠菜单">',
@@ -54,11 +55,12 @@ patch('settings.html','<label class="switch-row">按键投影<input type="checkb
 const config = JSON.parse(read('src-tauri/tauri.conf.json'));
 config.productName='YIERBUBU Couple';
 config.identifier='local.yierbubu.couple';
-config.version='0.5.0';
+config.version='0.6.0';
 config.app.windows.find(w=>w.label==='main').title='一二布布情侣桌宠';
 Object.assign(config.app.windows.find(w=>w.label==='pet-menu'),{width:245,height:407});
 Object.assign(config.app.windows.find(w=>w.label==='settings'),{title:'我的桌宠 · 基础设置',height:400});
-config.app.security.capabilities[0].windows.push('couple');
+config.app.security.capabilities[0].windows.push('couple','remote-pet');
+config.app.windows.push({label:'remote-pet',url:'remote-pet.html',title:'一云 · 另一半的桌宠',create:false,visible:false,focus:false,width:224,height:218,x:80,y:140,transparent:true,decorations:false,shadow:false,alwaysOnTop:true,resizable:false,skipTaskbar:true});
 config.app.windows.push({label:'couple',url:'couple.html',title:'一云 · 一二布布情侣小窝',create:false,visible:false,width:1020,height:810,minWidth:420,minHeight:540,center:true,resizable:true});
 config.bundle.publisher='一云';
 config.bundle.shortDescription='一云 · 一二布布情侣桌宠（非官方增强版）';
@@ -97,8 +99,41 @@ const rust = [
 '    window.app_handle().emit_to("couple", "couple-activity", action).map_err(|e| e.to_string())',
 '}'
 ].join('\n');
-write('src-tauri/src/desktop.rs',read('src-tauri/src/desktop.rs')+'\n'+rust+'\n');
-patch('src-tauri/src/main.rs','            desktop::get_pet_settings,','            desktop::get_pet_settings,\n            desktop::couple_notify,\n            desktop::couple_activity,\n            desktop::couple_take_route,');
+const remoteRust = [
+'static REMOTE_PET: Mutex<Option<serde_json::Value>> = Mutex::new(None);',
+'#[tauri::command]',
+'pub async fn couple_remote_update(window: WebviewWindow, enabled: bool, role: String, name: String, action: String, simulated: bool) -> Result<(), String> {',
+'    if window.label() != "couple" { return Err("invalid source".into()); }',
+'    if !["一二","布布"].contains(&role.as_str()) || !["idle","typing","mouse","rub","sticker","hidden"].contains(&action.as_str()) { return Err("invalid state".into()); }',
+'    let app = window.app_handle().clone();',
+'    async_runtime::spawn_blocking(move || -> Result<(), String> {',
+'        if !enabled {',
+'            *REMOTE_PET.lock().unwrap() = None;',
+'            if let Some(pet) = app.get_webview_window("remote-pet") { pet.hide().map_err(|e| e.to_string())?; }',
+'            return Ok(());',
+'        }',
+'        *REMOTE_PET.lock().unwrap() = Some(serde_json::json!({"role":role,"name":name.chars().take(24).collect::<String>(),"action":action,"simulated":simulated}));',
+'        if let Some(pet) = app.get_webview_window("remote-pet") { if !pet.is_visible().unwrap_or(false) { pet.show().map_err(|e| e.to_string())?; } return Ok(()); }',
+'        let config = app.config().app.windows.iter().find(|w| w.label == "remote-pet").ok_or("missing window config")?;',
+'        let pet = WebviewWindowBuilder::from_config(&app,config).map_err(|e|e.to_string())?.build().map_err(|e|e.to_string())?;',
+'        pet.show().map_err(|e| e.to_string())',
+'    }).await.map_err(|e|e.to_string())?',
+'}',
+'#[tauri::command]',
+'pub fn couple_remote_snapshot(window: WebviewWindow) -> Option<serde_json::Value> {',
+'    if window.label() != "remote-pet" { return None; }',
+'    REMOTE_PET.lock().unwrap().clone()',
+'}',
+'#[tauri::command]',
+'pub fn couple_remote_hide(window: WebviewWindow) -> Result<(), String> {',
+'    if window.label() != "remote-pet" { return Err("invalid source".into()); }',
+'    *REMOTE_PET.lock().unwrap() = None;',
+'    let _ = window.app_handle().emit_to("couple","couple-remote-hidden",());',
+'    window.hide().map_err(|e|e.to_string())',
+'}'
+].join('\n');
+write('src-tauri/src/desktop.rs',read('src-tauri/src/desktop.rs')+'\n'+rust+'\n'+remoteRust+'\n');
+patch('src-tauri/src/main.rs','            desktop::get_pet_settings,','            desktop::get_pet_settings,\n            desktop::couple_notify,\n            desktop::couple_activity,\n            desktop::couple_take_route,\n            desktop::couple_remote_update,\n            desktop::couple_remote_snapshot,\n            desktop::couple_remote_hide,');
 patch('src-tauri/src/main.rs','            if window.label() == "pet-menu" {','            if window.label() == "couple" {\n                if let tauri::WindowEvent::CloseRequested { api, .. } = event {\n                    api.prevent_close(); let _ = window.hide();\n                }\n            }\n            if window.label() == "pet-menu" {');
 patch('src/main.ts','  function hold(source: string, key: KeyPlacement, fromKeyboard = false): void {','  let lastShareTime = 0, lastSharedAction = "";\n  function sharePetAction(action:string) {\n    const now = performance.now(); if (action === lastSharedAction && now - lastShareTime < 900) return;\n    lastShareTime = now; lastSharedAction = action;\n    void tauri?.core.invoke("couple_activity",{action}).catch(console.error);\n  }\n  function hold(source: string, key: KeyPlacement, fromKeyboard = false): void {\n    if (fromKeyboard) sharePetAction("typing");');
 patch('src/main.ts','  function moveMouse(deltaX: number, deltaY: number): void {','  function moveMouse(deltaX: number, deltaY: number): void {\n    sharePetAction("mouse");');
