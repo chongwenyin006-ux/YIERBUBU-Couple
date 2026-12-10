@@ -1,0 +1,32 @@
+import fs from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+const html=fs.readFileSync('index.html','utf8');
+const markup=html.split('<script')[0];
+const ids=[...markup.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
+assert.equal(new Set(ids).size,ids.length,'duplicate markup IDs');
+for(const m of html.matchAll(/\$\('([a-zA-Z][a-zA-Z0-9_-]*)'\)/g))assert.ok(ids.includes(m[1]),'missing ID '+m[1]);
+for(const file of ['index.html','desktop/visit.html','desktop/travel.html','desktop/remote-pet.html','desktop/arcade.html']){
+  const content=fs.readFileSync(file,'utf8');
+  for(const match of content.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){
+    if(/\bsrc\s*=|type\s*=\s*["']module/.test(match[1]))continue;
+    new vm.Script(match[2],{filename:file});
+  }
+}
+execFileSync(process.execPath,['--check','desktop/prepare.mjs'],{stdio:'inherit'});
+const slice=(a,b)=>{const i=html.indexOf(a),j=html.indexOf(b,i+1);assert.ok(i>=0&&j>i,a);return html.slice(i,j)};
+const logic=slice('const CARE_KEY=','let careState;')+slice('function advanceCare(','function persistCare(')+slice('const growthRewards=','let lastAccessory=');
+const tests=
+"const now=Date.now(); let careState=freshCare(now),paired=true,testing=false; function careRecord(s){careState.log.unshift(s)} function persistCare(){} function renderCare(){}"+
+"let old=cleanCare({coins:87,bond:40,owned:['lamp'],equipped:'lamp',log:['old'],day:careDay(now)},now);assert.equal(old.coins,87);assert.equal(old.xp,80);assert.equal(old.equipped,'lamp');assert.equal(old.log[0],'old');"+
+"assert.equal(applyCare(careState,'feed',now),true);assert.equal(careState.xp,5);assert.equal(careState.coins,33);assert.equal(applyCare(careState,'feed',now+1000),false);"+
+"assert.equal(claimCare(careState,'feed'),true);assert.equal(claimCare(careState,'feed'),false);assert.equal(careState.xp,15);"+
+"advanceCare(careState,now+86400000);assert.equal(careState.counts.feed,undefined);assert.equal(careState.claimed.length,0);"+
+"careState=freshCare(now);growthEvent('sticker');growthEvent('sticker');assert.equal(careState.counts.sticker,2);assert.equal(careState.diary.length,2);assert.equal(careState.growthDayEarned,1);"+
+"growthEvent('visit','one');let xp=careState.xp;growthEvent('visit','one');assert.equal(careState.xp,xp);assert.equal(careState.growthTotals.visit,1);assert.ok(careState.growthAwards.includes('first_visit'));"+
+"careState.growthDayEarned=10;growthEvent('miss','one');assert.equal(careState.xp,xp);assert.equal(careState.counts.miss,1);"+
+"testing=true;growthEvent('focus','test');assert.equal(careState.growthTotals.focus,undefined);testing=false;"+
+"assert.equal(growthLevel({xp:99}),1);assert.equal(growthLevel({xp:100}),2);assert.equal(growthLevel({xp:400}),5);";
+vm.runInNewContext(logic+tests,{assert,console},{timeout:3000});
+console.log('PASS: inline JavaScript syntax, static IDs, old-save migration, care cooldown, daily claim and rollover, interaction count/reward separation, deduplication, reward cap, simulation exclusion, level boundaries.');

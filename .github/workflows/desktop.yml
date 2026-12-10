@@ -1,6 +1,11 @@
 name: Build Windows Couple Desktop
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish production only after QA approval'
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -17,6 +22,12 @@ jobs:
   windows:
     if: ${{ vars.YIYUN_UPDATER_PUBLIC_KEY != '' }}
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.publish && '["production"]' || '["qa-a","qa-b"]') }}
+    env:
+      YIYUN_BUILD_VARIANT: ${{ matrix.variant }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -30,6 +41,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Run source and care regression checks
+        run: node desktop/qa-check.mjs
       - uses: dtolnay/rust-toolchain@stable
       - uses: swatinem/rust-cache@v2
         with:
@@ -72,13 +85,16 @@ jobs:
           Copy-Item upstream/LICENSE out/UPSTREAM-LICENSE.txt
           Copy-Item upstream/node_modules/three/LICENSE out/THREE-LICENSE.txt
           Copy-Item upstream/node_modules/pinyin-pro/LICENSE out/PINYIN-PRO-LICENSE.txt
+          if ($env:YIYUN_BUILD_VARIANT -ne 'production') { Remove-Item out/latest.json }
           $hash = (Get-FileHash out/YIERBUBU-Couple-Setup.exe -Algorithm SHA256).Hash.ToLower()
           "$hash  YIERBUBU-Couple-Setup.exe" | Set-Content -Encoding ascii out/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: YIERBUBU-Couple-Windows
+          name: YIERBUBU-Couple-${{ matrix.variant }}-Windows
           path: out/*
+          overwrite: true
       - name: Publish signed update
+        if: matrix.variant == 'production' && github.event_name == 'workflow_dispatch' && inputs.publish
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -94,5 +110,8 @@ jobs:
           }
           gh release upload $tag out/YIERBUBU-Couple-Setup.exe out/YIERBUBU-Couple-Setup.exe.sig out/latest.json out/SHA256SUMS.txt out/UPSTREAM-LICENSE.txt out/THREE-LICENSE.txt out/PINYIN-PRO-LICENSE.txt --repo $env:GITHUB_REPOSITORY --clobber
           if ($LASTEXITCODE -ne 0) { throw 'Release upload failed' }
-          gh release edit $tag --repo $env:GITHUB_REPOSITORY --draft=false --latest
+          $matches = @(gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=100" | ConvertFrom-Json | Where-Object { $_.tag_name -eq $tag -and $_.draft -eq $true -and $_.target_commitish -eq $env:GITHUB_SHA })
+          if ($LASTEXITCODE -ne 0 -or $matches.Count -ne 1) { throw 'Expected one matching draft release' }
+          $releaseId = $matches[0].id
+          gh api --method PATCH "repos/$env:GITHUB_REPOSITORY/releases/$releaseId" -F draft=false -f make_latest=true
           if ($LASTEXITCODE -ne 0) { throw 'Release publishing failed' }
