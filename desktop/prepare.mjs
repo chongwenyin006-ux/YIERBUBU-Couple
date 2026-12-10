@@ -24,6 +24,7 @@ html = one(html, '<button id="mini">小窝小窗</button>', '<button id="mini" h
 html = one(html, '<h2>表情包乐园 <small id="count"></small></h2>', '<h2>表情包乐园 <small id="count"></small></h2><small>点击图片：默认播放约6秒；勾选持续动作后只在自己的桌面显示。普通预览在已主动分享动作时可同步。点击发送才发送表情。</small>');
 write('couple.html',html);
 fs.copyFileSync(new URL('./arcade.html',import.meta.url),path.join(base,'arcade.html'));
+fs.mkdirSync(path.join(base,'public'),{recursive:true});
 fs.copyFileSync(new URL('./cottage-menu.webp',import.meta.url),path.join(base,'public/cottage-menu.webp'));
 fs.copyFileSync(new URL('./remote-pet.html',import.meta.url),path.join(base,'remote-pet.html'));
 fs.mkdirSync(path.join(base,'public/vendor'),{recursive:true});
