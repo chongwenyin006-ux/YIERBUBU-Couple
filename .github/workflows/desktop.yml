@@ -40,7 +40,7 @@ jobs:
         run: |
           npm ci
           if ($LASTEXITCODE -ne 0) { throw 'npm ci failed' }
-          npm install --save-exact --ignore-scripts peerjs@1.5.5 three@0.170.0
+          npm install --save-exact --ignore-scripts peerjs@1.5.5 three@0.170.0 pinyin-pro@3.18.2
           if ($LASTEXITCODE -ne 0) { throw 'PeerJS install failed' }
       - name: Integrate local couple window
         env:
@@ -71,6 +71,7 @@ jobs:
           @{version=$version;notes='一云签名更新';platforms=@{'windows-x86_64'=@{url=$url;signature=(Get-Content $sig -Raw).Trim()}}} | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8NoBOM out/latest.json
           Copy-Item upstream/LICENSE out/UPSTREAM-LICENSE.txt
           Copy-Item upstream/node_modules/three/LICENSE out/THREE-LICENSE.txt
+          Copy-Item upstream/node_modules/pinyin-pro/LICENSE out/PINYIN-PRO-LICENSE.txt
           $hash = (Get-FileHash out/YIERBUBU-Couple-Setup.exe -Algorithm SHA256).Hash.ToLower()
           "$hash  YIERBUBU-Couple-Setup.exe" | Set-Content -Encoding ascii out/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
@@ -91,7 +92,7 @@ jobs:
             gh release create $tag --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "一云 · YIERBUBU Couple $version" --notes "Signed in-app update package. Original desktop: RedIce007; original characters: 黄小B. Unofficial project. Updater signature is not Windows Authenticode certification." --draft
             if ($LASTEXITCODE -ne 0) { throw 'Release creation failed' }
           }
-          gh release upload $tag out/YIERBUBU-Couple-Setup.exe out/YIERBUBU-Couple-Setup.exe.sig out/latest.json out/SHA256SUMS.txt out/UPSTREAM-LICENSE.txt out/THREE-LICENSE.txt --repo $env:GITHUB_REPOSITORY --clobber
+          gh release upload $tag out/YIERBUBU-Couple-Setup.exe out/YIERBUBU-Couple-Setup.exe.sig out/latest.json out/SHA256SUMS.txt out/UPSTREAM-LICENSE.txt out/THREE-LICENSE.txt out/PINYIN-PRO-LICENSE.txt --repo $env:GITHUB_REPOSITORY --clobber
           if ($LASTEXITCODE -ne 0) { throw 'Release upload failed' }
           gh release edit $tag --repo $env:GITHUB_REPOSITORY --draft=false --latest
           if ($LASTEXITCODE -ne 0) { throw 'Release publishing failed' }
