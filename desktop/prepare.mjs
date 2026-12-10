@@ -21,7 +21,7 @@ html = one(html, '这是独立网页伴侣，不是原桌宠 EXE。', '这是原
 html = one(html, '<button id="mini">小窝小窗</button>', '<button id="mini" hidden>小窝小窗</button>');
 // Preview and explicit send are implemented in the shared website.
 // Local preview supports data URLs from the persistent library.
-html = one(html, '<h2>表情包乐园 <small id="count"></small></h2>', '<h2>表情包乐园 <small id="count"></small></h2><small>点击图片：桌宠本体播放约 6 秒；已开启动作分享时，对方能看到支持联网的同款表情。点击「发送」才作为互动发送。</small>');
+html = one(html, '<h2>表情包乐园 <small id="count"></small></h2>', '<h2>表情包乐园 <small id="count"></small></h2><small>点击图片：默认播放约6秒；勾选持续动作后只在自己的桌面显示。普通预览在已主动分享动作时可同步。点击发送才发送表情。</small>');
 write('couple.html',html);
 fs.copyFileSync(new URL('./arcade.html',import.meta.url),path.join(base,'arcade.html'));
 fs.copyFileSync(new URL('./remote-pet.html',import.meta.url),path.join(base,'remote-pet.html'));
@@ -44,7 +44,7 @@ patch('settings.html','<label class="switch-row">按键投影<input type="checkb
 const config = JSON.parse(read('src-tauri/tauri.conf.json'));
 config.productName='YIERBUBU Couple';
 config.identifier='local.yierbubu.couple';
-config.version='1.5.0';
+config.version='1.5.1';
 config.app.windows.find(w=>w.label==='main').title='一二布布情侣桌宠';
 Object.assign(config.app.windows.find(w=>w.label==='pet-menu'),{width:350,height:390});
 Object.assign(config.app.windows.find(w=>w.label==='settings'),{title:'我的桌宠 · 基础设置',height:400});
@@ -174,8 +174,8 @@ const remoteRust = [
 '    window.hide().map_err(|e|e.to_string())',
 '}'
 ].join('\n');
-write('src-tauri/src/desktop.rs',read('src-tauri/src/desktop.rs')+'\n'+rust+'\n'+remoteRust+'\n'+"\nfn show_arcade(app: &AppHandle) -> tauri::Result<()> {\n    if let Some(window) = app.get_webview_window(\"arcade\") {\n        window.unminimize()?; window.show()?; return window.set_focus();\n    }\n    let config = app.config().app.windows.iter().find(|w| w.label == \"arcade\").expect(\"arcade window config\");\n    let window = WebviewWindowBuilder::from_config(app, config)?.build()?;\n    window.show()?; window.set_focus()\n}\n#[tauri::command]\npub async fn arcade_open(window: WebviewWindow) -> Result<(), String> {\n    if window.label() != \"couple\" { return Err(\"invalid source\".into()); }\n    let app = window.app_handle().clone();\n    async_runtime::spawn_blocking(move || show_arcade(&app).map_err(|e| e.to_string())).await.map_err(|e| e.to_string())?\n}\n#[tauri::command]\npub async fn arcade_online(window: WebviewWindow) -> Result<(), String> {\n    if window.label() != \"arcade\" { return Err(\"invalid source\".into()); }\n    let app = window.app_handle().clone();\n    async_runtime::spawn_blocking(move || {\n        *COUPLE_ROUTE.lock().unwrap() = Some(\"games\");\n        show_couple(&app).map_err(|e| e.to_string())?;\n        if let Some(w) = app.get_webview_window(\"arcade\") { w.hide().map_err(|e| e.to_string())?; }\n        Ok(())\n    }).await.map_err(|e| e.to_string())?\n}\n#[tauri::command]\npub fn arcade_pin(window: WebviewWindow, enabled: bool) -> Result<(), String> {\n    if window.label() != \"arcade\" { return Err(\"invalid source\".into()); }\n    window.set_always_on_top(enabled).map_err(|e| e.to_string())\n}\n"+"\nfn open_town() -> std::io::Result<()> {\n    let url = \"https://chongwenyin006-ux.github.io/YIERBUBU-Couple/town.html\";\n    #[cfg(windows)]\n    let program = \"explorer.exe\";\n    #[cfg(target_os = \"macos\")]\n    let program = \"open\";\n    #[cfg(not(any(windows,target_os = \"macos\")))]\n    let program = \"xdg-open\";\n    std::process::Command::new(program).arg(url).spawn().map(|_| ())\n}\n#[tauri::command]\npub fn couple_open_town(window: WebviewWindow) -> Result<(), String> {\n    if window.label() != \"couple\" { return Err(\"invalid source\".into()); }\n    open_town().map_err(|e| e.to_string())\n}\n");
-patch('src-tauri/src/main.rs','            desktop::get_pet_settings,','            desktop::get_pet_settings,\n            desktop::couple_notify,\n            desktop::couple_activity,\n            desktop::couple_take_route,\n            desktop::couple_remote_update,\n            desktop::couple_remote_snapshot,\n            desktop::couple_remote_hide,\n            desktop::couple_open_update,\n            desktop::couple_signed_check,\n            desktop::couple_signed_install,\n            desktop::arcade_open,\n            desktop::arcade_online,\n            desktop::arcade_pin,\n            desktop::couple_open_town,');
+write('src-tauri/src/desktop.rs',read('src-tauri/src/desktop.rs')+'\n'+rust+'\n'+remoteRust+'\n'+"\nfn show_arcade(app: &AppHandle) -> tauri::Result<()> {\n    if let Some(window) = app.get_webview_window(\"arcade\") {\n        window.unminimize()?; window.show()?; return window.set_focus();\n    }\n    let config = app.config().app.windows.iter().find(|w| w.label == \"arcade\").expect(\"arcade window config\");\n    let window = WebviewWindowBuilder::from_config(app, config)?.build()?;\n    window.show()?; window.set_focus()\n}\n#[tauri::command]\npub async fn arcade_open(window: WebviewWindow) -> Result<(), String> {\n    if window.label() != \"couple\" { return Err(\"invalid source\".into()); }\n    let app = window.app_handle().clone();\n    async_runtime::spawn_blocking(move || show_arcade(&app).map_err(|e| e.to_string())).await.map_err(|e| e.to_string())?\n}\n#[tauri::command]\npub async fn arcade_online(window: WebviewWindow) -> Result<(), String> {\n    if window.label() != \"arcade\" { return Err(\"invalid source\".into()); }\n    let app = window.app_handle().clone();\n    async_runtime::spawn_blocking(move || {\n        *COUPLE_ROUTE.lock().unwrap() = Some(\"games\");\n        show_couple(&app).map_err(|e| e.to_string())?;\n        if let Some(w) = app.get_webview_window(\"arcade\") { w.hide().map_err(|e| e.to_string())?; }\n        Ok(())\n    }).await.map_err(|e| e.to_string())?\n}\n#[tauri::command]\npub fn arcade_pin(window: WebviewWindow, enabled: bool) -> Result<(), String> {\n    if window.label() != \"arcade\" { return Err(\"invalid source\".into()); }\n    window.set_always_on_top(enabled).map_err(|e| e.to_string())\n}\n"+"\nfn open_town() -> std::io::Result<()> {\n    let url = \"https://chongwenyin006-ux.github.io/YIERBUBU-Couple/town.html\";\n    #[cfg(windows)]\n    let program = \"explorer.exe\";\n    #[cfg(target_os = \"macos\")]\n    let program = \"open\";\n    #[cfg(not(any(windows,target_os = \"macos\")))]\n    let program = \"xdg-open\";\n    std::process::Command::new(program).arg(url).spawn().map(|_| ())\n}\n#[tauri::command]\npub fn couple_open_town(window: WebviewWindow) -> Result<(), String> {\n    if window.label() != \"couple\" { return Err(\"invalid source\".into()); }\n    open_town().map_err(|e| e.to_string())\n}\n"+"\n#[tauri::command]\npub fn couple_hold_sticker(window: WebviewWindow, image: Option<String>) -> Result<(), String> {\n    if ![\"couple\",\"pet-menu\"].contains(&window.label()) { return Err(\"invalid source\".into()); }\n    if window.label() == \"pet-menu\" && image.is_some() { return Err(\"invalid source\".into()); }\n    if let Some(ref src) = image {\n        if src.len() > 4_200_000 || !(src.starts_with(\"https://raw.githubusercontent.com/Away6v/oneno-pet/90a7bb6fdf27e3c001579ac2431cb510b38ad877/public/assets/\") || [\"data:image/gif;base64,\",\"data:image/png;base64,\",\"data:image/jpeg;base64,\",\"data:image/webp;base64,\"].iter().any(|p| src.starts_with(*p))) { return Err(\"unsupported image\".into()); }\n    }\n    window.app_handle().emit_to(\"main\",\"couple-hold-sticker\",image).map_err(|e| e.to_string())\n}\n");
+patch('src-tauri/src/main.rs','            desktop::get_pet_settings,','            desktop::get_pet_settings,\n            desktop::couple_notify,\n            desktop::couple_activity,\n            desktop::couple_take_route,\n            desktop::couple_remote_update,\n            desktop::couple_remote_snapshot,\n            desktop::couple_remote_hide,\n            desktop::couple_open_update,\n            desktop::couple_signed_check,\n            desktop::couple_signed_install,\n            desktop::arcade_open,\n            desktop::arcade_online,\n            desktop::arcade_pin,\n            desktop::couple_open_town,\n            desktop::couple_hold_sticker,');
 patch('src-tauri/src/main.rs','            if window.label() == "pet-menu" {','            if window.label() == "couple" {\n                if let tauri::WindowEvent::CloseRequested { api, .. } = event {\n                    api.prevent_close(); let _ = window.hide();\n                }\n            }\n            if window.label() == "pet-menu" {');
 patch('src/main.ts','  function hold(source: string, key: KeyPlacement, fromKeyboard = false): void {','  let lastShareTime = 0, lastSharedAction = "";\n  function sharePetAction(action:string) {\n    const now = performance.now(); if (action === lastSharedAction && now - lastShareTime < 900) return;\n    lastShareTime = now; lastSharedAction = action;\n    void tauri?.core.invoke("couple_activity",{action}).catch(console.error);\n  }\n  function hold(source: string, key: KeyPlacement, fromKeyboard = false): void {\n    if (fromKeyboard) sharePetAction("typing");');
 patch('src/main.ts','  function moveMouse(deltaX: number, deltaY: number): void {','  function moveMouse(deltaX: number, deltaY: number): void {\n    sharePetAction("mouse");');
@@ -191,17 +191,19 @@ const listener = [
 "    stickerLayer.className = 'couple-sticker-body'; stickerLayer.hidden = true; stickerLayer.alt = '桌宠表情动作';",
 "    stage.append(stickerLayer);",
 "    let coupleTimer: number | undefined, stickerTimer: number | undefined, stickerSequence = 0;",
+"    let heldSticker = false;",
 "    const restorePet = () => {",
-"      stickerSequence++; window.clearTimeout(stickerTimer);",
+"      stickerSequence++; heldSticker = false; window.clearTimeout(stickerTimer);",
 "      stickerLayer.hidden = true; stickerLayer.onload = null; stickerLayer.onerror = null; stickerLayer.removeAttribute('src');",
 "      stage.classList.remove('couple-sticker-active');",
 "    };",
-"    function playSticker(src:string) {",
-"      restorePet(); const seq = stickerSequence;",
+
+"    function playSticker(src:string, hold=false) {",
+"      restorePet(); heldSticker = hold; const seq = stickerSequence;",
 "      stickerLayer.onload = () => {",
 "        if(seq !== stickerSequence) return;",
 "        stickerLayer.hidden = false; stage.classList.add('couple-sticker-active');",
-"        window.clearTimeout(stickerTimer); stickerTimer = window.setTimeout(restorePet,6000);",
+"        window.clearTimeout(stickerTimer); if(!hold) stickerTimer = window.setTimeout(restorePet,6000);",
 "      };",
 "      stickerLayer.onerror = () => { if(seq === stickerSequence) restorePet(); };",
 "      stickerTimer = window.setTimeout(restorePet,12000); stickerLayer.src = src;",
@@ -210,7 +212,7 @@ const listener = [
 "      if (!payload || typeof payload.text !== 'string') return;",
 "      const src = payload.image;",
 "      if (typeof src === 'string' && src.length <= 4200000 && (src.startsWith('https://raw.githubusercontent.com/Away6v/oneno-pet/90a7bb6fdf27e3c001579ac2431cb510b38ad877/public/assets/') || /^data:image\\/(gif|png|jpeg|webp);base64,/.test(src))) {",
-"        playSticker(src);",
+"        if(!heldSticker) playSticker(src);",
 "      }",
 "      if (payload.text) {",
 "        coupleBubble.replaceChildren(document.createTextNode(payload.text.slice(0,180))); coupleBubble.hidden = false;",
@@ -218,6 +220,7 @@ const listener = [
 "        coupleTimer = window.setTimeout(() => { coupleBubble.hidden = true; coupleBubble.replaceChildren(); }, 8500);",
 "      }",
 "    }).catch(console.error);",
+"    void petWindow.listen<string|null>('couple-hold-sticker', ({payload}) => { if(typeof payload === 'string') playSticker(payload,true); else restorePet(); }).catch(console.error);",
 "    void petWindow.listen('pet-exit', restorePet);"
 ].join('\n');
 patch('src/main.ts',"    void petWindow.listen('pet-exit', () => {",listener+"\n    void petWindow.listen('pet-exit', () => {");
