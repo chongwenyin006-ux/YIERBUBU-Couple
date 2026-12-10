@@ -62,13 +62,17 @@ patch('settings.html','<label class="switch-row">按键投影<input type="checkb
 const config = JSON.parse(read('src-tauri/tauri.conf.json'));
 config.productName='YIERBUBU Couple';
 config.identifier='local.yierbubu.couple';
-config.version='1.0.0';
+config.version='1.0.1';
 config.app.windows.find(w=>w.label==='main').title='一二布布情侣桌宠';
 Object.assign(config.app.windows.find(w=>w.label==='pet-menu'),{width:245,height:503});
 Object.assign(config.app.windows.find(w=>w.label==='settings'),{title:'我的桌宠 · 基础设置',height:400});
 config.app.security.capabilities[0].windows.push('couple','remote-pet');
 config.app.windows.push({label:'remote-pet',url:'remote-pet.html',title:'一云 · 另一半的桌宠',create:false,visible:false,focus:false,width:224,height:218,x:80,y:140,transparent:true,decorations:false,shadow:false,alwaysOnTop:true,resizable:false,skipTaskbar:true});
 config.app.windows.push({label:'couple',url:'couple.html',title:'一云 · 一二布布情侣小窝',create:false,visible:false,width:1020,height:810,minWidth:420,minHeight:540,center:true,resizable:true});
+const updaterKey=process.env.YIYUN_UPDATER_PUBLIC_KEY?.trim();
+if(!updaterKey||!/^[A-Za-z0-9+/=\r\n]+$/.test(updaterKey))throw Error('Configure YIYUN_UPDATER_PUBLIC_KEY first.');
+config.bundle.createUpdaterArtifacts=true;
+config.plugins={...config.plugins,updater:{pubkey:updaterKey,endpoints:['https://github.com/chongwenyin006-ux/YIERBUBU-Couple/releases/latest/download/latest.json'],requireSignedVersion:true,windows:{installMode:'passive'}}};
 config.bundle.publisher='一云';
 config.bundle.shortDescription='一云 · 一二布布情侣桌宠（非官方增强版）';
 // The web companion uses local PeerJS code; no remotely loaded executable JS.
@@ -76,7 +80,40 @@ write('src-tauri/tauri.conf.json',JSON.stringify(config,null,2)+'\n');
 
 patch('src-tauri/src/desktop.rs','    Reset,\n    Quit,\n}', '    Reset,\n    Couple,\n    Shout,\n    Whisper,\n    Stickers,\n    Games,\n    Care,\n    World,\n    Test,\n    Update,\n    Quit,\n}');
 patch('src-tauri/src/desktop.rs','            MenuAction::Quit => unreachable!(),', '            MenuAction::Couple | MenuAction::Shout | MenuAction::Whisper | MenuAction::Stickers | MenuAction::Games | MenuAction::Care | MenuAction::World | MenuAction::Test | MenuAction::Update => {\n                let route = match action { MenuAction::Shout => "shout", MenuAction::Whisper => "whisper", MenuAction::Stickers => "stickers", MenuAction::Games => "games", MenuAction::Care => "care", MenuAction::World => "world", MenuAction::Test => "test", MenuAction::Update => "about", _ => "home" };\n                *COUPLE_ROUTE.lock().unwrap() = Some(route);\n                let app = app.clone();\n                async_runtime::spawn_blocking(move || {\n                    if let Err(error) = show_couple(&app) { eprintln!("打开情侣小窝失败: {error}"); }\n                });\n            }\n            MenuAction::Quit => unreachable!(),');
+patch('src-tauri/Cargo.toml','tauri-plugin-autostart = "2"','tauri-plugin-autostart = "2"\ntauri-plugin-updater = "=2.14.1"');
+patch('src-tauri/src/main.rs','let builder = tauri::Builder::default()','let builder = tauri::Builder::default()\n        .plugin(tauri_plugin_updater::Builder::new().build())');
 const rust = [
+'use tauri_plugin_updater::UpdaterExt;',
+'static INSTALLING_UPDATE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);',
+'#[tauri::command]',
+'pub async fn couple_signed_check(window: WebviewWindow) -> Result<Option<String>, String> {',
+'    if window.label() != "couple" { return Err("invalid source".into()); }',
+'    let updater = window.app_handle().updater().map_err(|e|e.to_string())?;',
+'    let update = updater.check().await.map_err(|e|e.to_string())?;',
+'    Ok(update.map(|u|u.version.clone()))',
+'}',
+'#[tauri::command]',
+'pub async fn couple_signed_install(window: WebviewWindow, version: String) -> Result<(), String> {',
+'    if window.label() != "couple" { return Err("invalid source".into()); }',
+'    use std::sync::atomic::Ordering;',
+'    if INSTALLING_UPDATE.swap(true, Ordering::SeqCst) { return Err("update already in progress".into()); }',
+'    let result = async {',
+'        let app = window.app_handle().clone();',
+'        let update = app.updater().map_err(|e|e.to_string())?.check().await.map_err(|e|e.to_string())?.ok_or("no update available")?;',
+'        if update.version != version { return Err("release changed; check again".to_string()); }',
+'        let mut received = 0usize;',
+'        let bytes = update.download(|chunk,total| {',
+'            received = received.saturating_add(chunk);',
+'            let _ = app.emit_to("couple","couple-update-progress",serde_json::json!({"received":received,"total":total}));',
+'        }, || {}).await.map_err(|e|e.to_string())?;',
+'        update.verify(&bytes).map_err(|e|e.to_string())?;',
+'        flush_settings(&app);',
+'        update.install(bytes).map_err(|e|e.to_string())?;',
+'        Ok(())',
+'    }.await;',
+'    INSTALLING_UPDATE.store(false, Ordering::SeqCst);',
+'    result',
+'}',
 '#[tauri::command]',
 'pub fn couple_open_update(window: WebviewWindow, version: String) -> Result<(), String> {',
 '    if window.label() != "couple" { return Err("invalid source".into()); }',
@@ -155,7 +192,7 @@ const remoteRust = [
 '}'
 ].join('\n');
 write('src-tauri/src/desktop.rs',read('src-tauri/src/desktop.rs')+'\n'+rust+'\n'+remoteRust+'\n');
-patch('src-tauri/src/main.rs','            desktop::get_pet_settings,','            desktop::get_pet_settings,\n            desktop::couple_notify,\n            desktop::couple_activity,\n            desktop::couple_take_route,\n            desktop::couple_remote_update,\n            desktop::couple_remote_snapshot,\n            desktop::couple_remote_hide,\n            desktop::couple_open_update,');
+patch('src-tauri/src/main.rs','            desktop::get_pet_settings,','            desktop::get_pet_settings,\n            desktop::couple_notify,\n            desktop::couple_activity,\n            desktop::couple_take_route,\n            desktop::couple_remote_update,\n            desktop::couple_remote_snapshot,\n            desktop::couple_remote_hide,\n            desktop::couple_open_update,\n            desktop::couple_signed_check,\n            desktop::couple_signed_install,');
 patch('src-tauri/src/main.rs','            if window.label() == "pet-menu" {','            if window.label() == "couple" {\n                if let tauri::WindowEvent::CloseRequested { api, .. } = event {\n                    api.prevent_close(); let _ = window.hide();\n                }\n            }\n            if window.label() == "pet-menu" {');
 patch('src/main.ts','  function hold(source: string, key: KeyPlacement, fromKeyboard = false): void {','  let lastShareTime = 0, lastSharedAction = "";\n  function sharePetAction(action:string) {\n    const now = performance.now(); if (action === lastSharedAction && now - lastShareTime < 900) return;\n    lastShareTime = now; lastSharedAction = action;\n    void tauri?.core.invoke("couple_activity",{action}).catch(console.error);\n  }\n  function hold(source: string, key: KeyPlacement, fromKeyboard = false): void {\n    if (fromKeyboard) sharePetAction("typing");');
 patch('src/main.ts','  function moveMouse(deltaX: number, deltaY: number): void {','  function moveMouse(deltaX: number, deltaY: number): void {\n    sharePetAction("mouse");');

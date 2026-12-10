@@ -3,7 +3,10 @@
 **增强版开发与维护：一云。** 基于 RedIce007/YIERBUBU v0.1.0 的非官方同人增强项目，非角色官方作品。
 
 ## Windows 安装
-在 [Releases](https://github.com/chongwenyin006-ux/YIERBUBU-Couple/releases) 中选择已经构建成功的版本，下载 YIERBUBU-Couple-Setup.exe。退出旧版再安装。预览版本未签名，支持程序内检查及下载入口，尚不支持自动安装。
+在 [Releases](https://github.com/chongwenyin006-ux/YIERBUBU-Couple/releases) 中选择已经构建成功的版本，下载 YIERBUBU-Couple-Setup.exe。退出旧版再安装。1.0.0 及更早为手动安装预览版；1.0.1 起计划使用签名更新（需完成配置及测试）。
+
+## V1.0.1 · 签名更新（待配置及实测）
+使用 Tauri Updater 2.14.1，固定公开密钥、HTTPS 更新清单及签名版本验证。先在开发者电脑生成并安全设置 GitHub Actions secrets `TAURI_SIGNING_PRIVATE_KEY`、`TAURI_SIGNING_PRIVATE_KEY_PASSWORD` 及 variable `YIYUN_UPDATER_PUBLIC_KEY`。没有公钥时构建跳过；有公钥但私钥缺失则失败。首次安装 1.0.1 后可在应用内确认下载和安装后续签名版本。旧预览版不具有签名更新器；需一次过渡安装。密钥不得提交仓库。签名更新不等于 Windows Authenticode 签名。
 
 ## V1.0.0 · 3D 可玩原型
 Three.js 实时3D房间、原创几何小熊、键盘和点击地面移动、家具碰撞、床/沙发/厨房/餐桌互动、地毯颜色、视角切换。单人可切换两只熊；联机双方进入房间后同步角色位置和互动类别。尚无共同金币、共享家具存档、完整烹饪或正式角色模型。桌面版内置 Three.js，网页依赖 CDN，需要 WebGL。
