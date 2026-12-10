@@ -47,7 +47,7 @@ patch('settings.html','<label class="switch-row">按键投影<input type="checkb
 const config = JSON.parse(read('src-tauri/tauri.conf.json'));
 config.productName='YIERBUBU Couple';
 config.identifier='local.yierbubu.couple';
-config.version='1.9.2';
+config.version='2.0.0';
 config.app.windows.find(w=>w.label==='main').title='一二布布情侣桌宠';
 Object.assign(config.app.windows.find(w=>w.label==='pet-menu'),{width:550,height:385});
 Object.assign(config.app.windows.find(w=>w.label==='settings'),{title:'我的桌宠 · 基础设置',height:400});
@@ -219,6 +219,7 @@ const listener = [
 "        if(!heldSticker) playSticker(src);",
 "      }",
 "      if (payload.text) {",
+"        coupleBubble.classList.remove('miss-heart'); if(payload.text.startsWith('♡ 想你 · ')){void coupleBubble.offsetWidth;coupleBubble.classList.add('miss-heart');}",
 "        coupleBubble.replaceChildren(document.createTextNode(payload.text.slice(0,180))); coupleBubble.hidden = false;",
 "        window.clearTimeout(coupleTimer);",
 "        coupleTimer = window.setTimeout(() => { coupleBubble.hidden = true; coupleBubble.replaceChildren(); }, 8500);",
@@ -229,4 +230,5 @@ const listener = [
 ].join('\n');
 patch('src/main.ts',"    void petWindow.listen('pet-exit', () => {",listener+"\n    void petWindow.listen('pet-exit', () => {");
 write('src/style.css',read('src/style.css')+'\n.couple-bubble{position:absolute;z-index:50;top:2%;left:7%;right:7%;padding:7px 10px;border:1px solid #d7a6ab;border-radius:13px;background:#fff8f2ee;color:#78434b;box-shadow:0 2px 10px #65443a33;font-size:clamp(10px,4cqw,14px);line-height:1.25;text-align:center;overflow-wrap:anywhere;max-height:42%;overflow:hidden;pointer-events:none}.couple-bubble img{display:block;max-height:65px;max-width:75%;object-fit:contain;margin:3px auto 0}.couple-bubble[hidden]{display:none!important}.couple-sticker-body{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:45;pointer-events:none}.couple-sticker-body[hidden]{display:none!important}.couple-sticker-active #bear-scene,.couple-sticker-active #key-projections{opacity:0}\n.visit-away #bear-scene,.visit-away #key-projections,.visit-away .couple-sticker-body{animation:visitDeparture .85s ease-in both}.visit-return #bear-scene,.visit-return #key-projections,.visit-return .couple-sticker-body{animation:visitReturn .85s ease-out both}@keyframes visitDeparture{to{transform:translateX(110%);opacity:0}}@keyframes visitReturn{from{transform:translateX(110%);opacity:0}}@media(prefers-reduced-motion:reduce){.visit-away #bear-scene,.visit-away #key-projections,.visit-away .couple-sticker-body{animation:none;opacity:.25}.visit-return #bear-scene{animation:none}}\n');
+write('src/style.css',read('src/style.css')+'\n.couple-bubble.miss-heart{background:#fff1f3ee;border-color:#e6a3b1;animation:missHeart .6s ease-out both}@keyframes missHeart{from{opacity:0;transform:translateY(8px) scale(.85)}to{opacity:1;transform:translateY(0) scale(1)}}@media(prefers-reduced-motion:reduce){.couple-bubble.miss-heart{animation:none}}\n');
 console.log('Prepared pinned upstream desktop source with native couple window and received-message overlay.');
