@@ -5,6 +5,9 @@
 ## Windows 安装
 在 [Releases](https://github.com/chongwenyin006-ux/YIERBUBU-Couple/releases) 中选择已经构建成功的版本，下载 YIERBUBU-Couple-Setup.exe。退出旧版再安装。1.0.0 及更早为手动安装预览版；1.0.1 起计划使用签名更新（需完成配置及测试）。
 
+## V1.0.2 · 签名升级验证
+仅更新版本号与验证标识，保留原有功能、应用标识和本地存档格式。用于从 1.0.1 验证签名更新下载与安装。
+
 ## V1.0.1 · 签名更新（待配置及实测）
 使用 Tauri Updater 2.14.1，固定公开密钥、HTTPS 更新清单及签名版本验证。先在开发者电脑生成并安全设置 GitHub Actions secrets `TAURI_SIGNING_PRIVATE_KEY`、`TAURI_SIGNING_PRIVATE_KEY_PASSWORD` 及 variable `YIYUN_UPDATER_PUBLIC_KEY`。没有公钥时构建跳过；有公钥但私钥缺失则失败。首次安装 1.0.1 后可在应用内确认下载和安装后续签名版本。旧预览版不具有签名更新器；需一次过渡安装。密钥不得提交仓库。签名更新不等于 Windows Authenticode 签名。
 
