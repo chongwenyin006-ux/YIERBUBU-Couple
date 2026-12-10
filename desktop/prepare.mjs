@@ -23,6 +23,7 @@ html = one(html, '<button id="mini">小窝小窗</button>', '<button id="mini" h
 // Local preview supports data URLs from the persistent library.
 html = one(html, '<h2>表情包乐园 <small id="count"></small></h2>', '<h2>表情包乐园 <small id="count"></small></h2><small>点击图片：桌宠本体播放约 6 秒；已开启动作分享时，对方能看到支持联网的同款表情。点击「发送」才作为互动发送。</small>');
 write('couple.html',html);
+fs.copyFileSync(new URL('./arcade.html',import.meta.url),path.join(base,'arcade.html'));
 fs.copyFileSync(new URL('./remote-pet.html',import.meta.url),path.join(base,'remote-pet.html'));
 fs.mkdirSync(path.join(base,'public/vendor'),{recursive:true});
 fs.copyFileSync(path.join(base,'node_modules/peerjs/dist/peerjs.min.js'),path.join(base,'public/vendor/peerjs.min.js'));
@@ -30,7 +31,7 @@ fs.copyFileSync(new URL('../world3d.mjs',import.meta.url),path.join(base,'public
 fs.mkdirSync(path.join(base,'public/vendor/three'),{recursive:true});
 fs.cpSync(path.join(base,'node_modules/three/build'),path.join(base,'public/vendor/three'),{recursive:true});
 fs.copyFileSync(path.join(base,'node_modules/three/LICENSE'),path.join(base,'public/vendor/three/LICENSE.txt'));
-patch('vite.config.ts',"'pet-menu.html'","'pet-menu.html', 'couple.html', 'remote-pet.html'");
+patch('vite.config.ts',"'pet-menu.html'","'pet-menu.html', 'couple.html', 'remote-pet.html', 'arcade.html'");
 const oldMenu=read('pet-menu.html');
 const menuBody = [
 '  <div role="menu" aria-label="一云情侣桌宠菜单">',
@@ -41,7 +42,7 @@ const menuBody = [
 '    <button role="menuitem" data-action="stickers">☺　表情动作库</button>',
 '    <button role="menuitem" data-action="care">♡　养成小家</button>',
 '    <button role="menuitem" data-action="world">🏠　3D 小世界</button>',
-'    <button role="menuitem" data-action="games">🎮　情侣小游戏</button>',
+'    <button role="menuitem" data-action="games">🎮　桌面游乐场</button>',
 '    <button role="menuitem" data-action="test">🧪　私人测试</button>',
 '    <hr>',
 '    <button role="menuitem" data-action="update">↻　检查更新</button>',
@@ -62,11 +63,12 @@ patch('settings.html','<label class="switch-row">按键投影<input type="checkb
 const config = JSON.parse(read('src-tauri/tauri.conf.json'));
 config.productName='YIERBUBU Couple';
 config.identifier='local.yierbubu.couple';
-config.version='1.2.0';
+config.version='1.3.0';
 config.app.windows.find(w=>w.label==='main').title='一二布布情侣桌宠';
 Object.assign(config.app.windows.find(w=>w.label==='pet-menu'),{width:245,height:503});
 Object.assign(config.app.windows.find(w=>w.label==='settings'),{title:'我的桌宠 · 基础设置',height:400});
-config.app.security.capabilities[0].windows.push('couple','remote-pet');
+config.app.security.capabilities[0].windows.push('couple','remote-pet','arcade');
+config.app.windows.push({label:'arcade',url:'arcade.html',title:'一云 · 桌面游乐场',create:false,visible:false,width:420,height:600,minWidth:340,minHeight:440,center:true,resizable:true,alwaysOnTop:true});
 config.app.windows.push({label:'remote-pet',url:'remote-pet.html',title:'一云 · 另一半的桌宠',create:false,visible:false,focus:false,width:224,height:218,x:80,y:140,transparent:true,decorations:false,shadow:false,alwaysOnTop:true,resizable:false,skipTaskbar:true});
 config.app.windows.push({label:'couple',url:'couple.html',title:'一云 · 一二布布情侣小窝',create:false,visible:false,width:1020,height:810,minWidth:420,minHeight:540,center:true,resizable:true});
 const updaterKey=process.env.YIYUN_UPDATER_PUBLIC_KEY?.trim();
@@ -79,7 +81,7 @@ config.bundle.shortDescription='一云 · 一二布布情侣桌宠（非官方�
 write('src-tauri/tauri.conf.json',JSON.stringify(config,null,2)+'\n');
 
 patch('src-tauri/src/desktop.rs','    Reset,\n    Quit,\n}', '    Reset,\n    Couple,\n    Shout,\n    Whisper,\n    Stickers,\n    Games,\n    Care,\n    World,\n    Test,\n    Update,\n    Quit,\n}');
-patch('src-tauri/src/desktop.rs','            MenuAction::Quit => unreachable!(),', '            MenuAction::Couple | MenuAction::Shout | MenuAction::Whisper | MenuAction::Stickers | MenuAction::Games | MenuAction::Care | MenuAction::World | MenuAction::Test | MenuAction::Update => {\n                let route = match action { MenuAction::Shout => "shout", MenuAction::Whisper => "whisper", MenuAction::Stickers => "stickers", MenuAction::Games => "games", MenuAction::Care => "care", MenuAction::World => "world", MenuAction::Test => "test", MenuAction::Update => "about", _ => "home" };\n                *COUPLE_ROUTE.lock().unwrap() = Some(route);\n                let app = app.clone();\n                async_runtime::spawn_blocking(move || {\n                    if let Err(error) = show_couple(&app) { eprintln!("打开情侣小窝失败: {error}"); }\n                });\n            }\n            MenuAction::Quit => unreachable!(),');
+patch('src-tauri/src/desktop.rs','            MenuAction::Quit => unreachable!(),', '            MenuAction::Couple | MenuAction::Shout | MenuAction::Whisper | MenuAction::Stickers | MenuAction::Games | MenuAction::Care | MenuAction::World | MenuAction::Test | MenuAction::Update => {\n                let route = match action { MenuAction::Shout => "shout", MenuAction::Whisper => "whisper", MenuAction::Stickers => "stickers", MenuAction::Games => "games", MenuAction::Care => "care", MenuAction::World => "world", MenuAction::Test => "test", MenuAction::Update => "about", _ => "home" };\n                if route != "games" { *COUPLE_ROUTE.lock().unwrap() = Some(route); }\n                let app = app.clone();\n                async_runtime::spawn_blocking(move || {\n                    if let Err(error) = if route == "games" { show_arcade(&app) } else { show_couple(&app) } { eprintln!("打开情侣小窝失败: {error}"); }\n                });\n            }\n            MenuAction::Quit => unreachable!(),');
 patch('src-tauri/Cargo.toml','tauri-plugin-autostart = "2"','tauri-plugin-autostart = "2"\ntauri-plugin-updater = "=2.14.1"');
 patch('src-tauri/src/main.rs','let builder = tauri::Builder::default()','let builder = tauri::Builder::default()\n        .plugin(tauri_plugin_updater::Builder::new().build())');
 const rust = [
@@ -191,8 +193,8 @@ const remoteRust = [
 '    window.hide().map_err(|e|e.to_string())',
 '}'
 ].join('\n');
-write('src-tauri/src/desktop.rs',read('src-tauri/src/desktop.rs')+'\n'+rust+'\n'+remoteRust+'\n');
-patch('src-tauri/src/main.rs','            desktop::get_pet_settings,','            desktop::get_pet_settings,\n            desktop::couple_notify,\n            desktop::couple_activity,\n            desktop::couple_take_route,\n            desktop::couple_remote_update,\n            desktop::couple_remote_snapshot,\n            desktop::couple_remote_hide,\n            desktop::couple_open_update,\n            desktop::couple_signed_check,\n            desktop::couple_signed_install,');
+write('src-tauri/src/desktop.rs',read('src-tauri/src/desktop.rs')+'\n'+rust+'\n'+remoteRust+'\n'+"\nfn show_arcade(app: &AppHandle) -> tauri::Result<()> {\n    if let Some(window) = app.get_webview_window(\"arcade\") {\n        window.unminimize()?; window.show()?; return window.set_focus();\n    }\n    let config = app.config().app.windows.iter().find(|w| w.label == \"arcade\").expect(\"arcade window config\");\n    let window = WebviewWindowBuilder::from_config(app, config)?.build()?;\n    window.show()?; window.set_focus()\n}\n#[tauri::command]\npub async fn arcade_open(window: WebviewWindow) -> Result<(), String> {\n    if window.label() != \"couple\" { return Err(\"invalid source\".into()); }\n    let app = window.app_handle().clone();\n    async_runtime::spawn_blocking(move || show_arcade(&app).map_err(|e| e.to_string())).await.map_err(|e| e.to_string())?\n}\n#[tauri::command]\npub async fn arcade_online(window: WebviewWindow) -> Result<(), String> {\n    if window.label() != \"arcade\" { return Err(\"invalid source\".into()); }\n    let app = window.app_handle().clone();\n    async_runtime::spawn_blocking(move || {\n        *COUPLE_ROUTE.lock().unwrap() = Some(\"games\");\n        show_couple(&app).map_err(|e| e.to_string())?;\n        if let Some(w) = app.get_webview_window(\"arcade\") { w.hide().map_err(|e| e.to_string())?; }\n        Ok(())\n    }).await.map_err(|e| e.to_string())?\n}\n#[tauri::command]\npub fn arcade_pin(window: WebviewWindow, enabled: bool) -> Result<(), String> {\n    if window.label() != \"arcade\" { return Err(\"invalid source\".into()); }\n    window.set_always_on_top(enabled).map_err(|e| e.to_string())\n}\n");
+patch('src-tauri/src/main.rs','            desktop::get_pet_settings,','            desktop::get_pet_settings,\n            desktop::couple_notify,\n            desktop::couple_activity,\n            desktop::couple_take_route,\n            desktop::couple_remote_update,\n            desktop::couple_remote_snapshot,\n            desktop::couple_remote_hide,\n            desktop::couple_open_update,\n            desktop::couple_signed_check,\n            desktop::couple_signed_install,\n            desktop::arcade_open,\n            desktop::arcade_online,\n            desktop::arcade_pin,');
 patch('src-tauri/src/main.rs','            if window.label() == "pet-menu" {','            if window.label() == "couple" {\n                if let tauri::WindowEvent::CloseRequested { api, .. } = event {\n                    api.prevent_close(); let _ = window.hide();\n                }\n            }\n            if window.label() == "pet-menu" {');
 patch('src/main.ts','  function hold(source: string, key: KeyPlacement, fromKeyboard = false): void {','  let lastShareTime = 0, lastSharedAction = "";\n  function sharePetAction(action:string) {\n    const now = performance.now(); if (action === lastSharedAction && now - lastShareTime < 900) return;\n    lastShareTime = now; lastSharedAction = action;\n    void tauri?.core.invoke("couple_activity",{action}).catch(console.error);\n  }\n  function hold(source: string, key: KeyPlacement, fromKeyboard = false): void {\n    if (fromKeyboard) sharePetAction("typing");');
 patch('src/main.ts','  function moveMouse(deltaX: number, deltaY: number): void {','  function moveMouse(deltaX: number, deltaY: number): void {\n    sharePetAction("mouse");');
