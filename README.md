@@ -5,6 +5,9 @@
 ## Windows 安装
 在 [Releases](https://github.com/chongwenyin006-ux/YIERBUBU-Couple/releases) 中选择已经构建成功的版本，下载 YIERBUBU-Couple-Setup.exe。退出旧版再安装。1.0.0 及更早为手动安装预览版；1.0.1 起计划使用签名更新（需完成配置及测试）。
 
+## V1.1.0 · 表情库增强
+默认展示全部内置素材，补充中文标签和情绪分类，显示筛选数量，本地素材可修改名称及角色。新增 26 个第三方动图候选链接供用户明确同意后导入本地；实际新增由下载和 SHA-256 去重结果决定，不保证链接可用或版权授权。候选来源：nguyenvantuan2391996/extensions-development (8a5461139fe31689f99c390574c62141387d0811)，ale5515/Cute-Bubu-Dudu-Widget (f54eed10e9e0a4784bb2711ddad40ab5eac5b930)。未复制第三方图片进本仓库，仅供用户有权使用的素材本地导入。
+
 ## V1.0.2 · 签名升级验证
 仅更新版本号与验证标识，保留原有功能、应用标识和本地存档格式。用于从 1.0.1 验证签名更新下载与安装。
 
