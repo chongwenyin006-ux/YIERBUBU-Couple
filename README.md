@@ -5,6 +5,9 @@
 ## Windows 安装
 在 [Releases](https://github.com/chongwenyin006-ux/YIERBUBU-Couple/releases) 中选择已经构建成功的版本，下载 YIERBUBU-Couple-Setup.exe。退出旧版再安装。1.0.0 及更早为手动安装预览版；1.0.1 起计划使用签名更新（需完成配置及测试）。
 
+## V1.9.2 · 同步见面反应
+在访客小熊离开前让现有原桌宠同步播放反应，回执处理避免重复动画。仍需 Windows 双人实测；整体 UI 冻结至功能开发完成。
+
 ## V1.9.1 · 桌面串门重制
 参考 [LuluPet/LuluConnect](https://github.com/richardzhuang0412/LuluConnect) 的 `Sources/LuluCore/Visits.swift`、`Sources/LuluPet/VisitController.swift` 与 `web/js/core/visits.js`、`web/js/ui/world/visitor.js`（2026-12-10，commit 87cf095d224cb6891dbd1e7cf442db1e23d100f0）的出发、入场、停留、返回与冲突处理思路；本版本为独立实现，不复制其水豚素材或声音。接收方自愿启用桌面串门，透明访客窗口从同显示器工作区边缘向现有主桌宠旁移动，访客只有一只而非双人卡片；消息与按钮在气泡内。接收后访客退场并发送回执，主桌宠播放反应。发送方主画布在自身窗口内离场及回归，非全屏行走；48秒安全恢复。双方同时发起时优先请求ID较小的一方（简化冲突规则，非原项目双向会面）。若主桌宠隐藏，则保留消息中心回应。动画使用当前一二布布素材与滑动/跳跃，尚无逐帧走路或双人合成动画。未改变整体UI、家园或表情存档；真实Windows及双端测试待完成。
 
