@@ -30,3 +30,5 @@ const tests=
 "assert.equal(growthLevel({xp:99}),1);assert.equal(growthLevel({xp:100}),2);assert.equal(growthLevel({xp:400}),5);";
 vm.runInNewContext(logic+tests,{assert,console},{timeout:3000});
 console.log('PASS: inline JavaScript syntax, static IDs, old-save migration, care cooldown, daily claim and rollover, interaction count/reward separation, deduplication, reward cap, simulation exclusion, level boundaries.');
+
+const visualLine=html.match(/const visualAssets=(\{[^\n]+\});/);assert.ok(visualLine);const visual=JSON.parse(visualLine[1]);assert.equal(visual['yier-hug'][0],'吹风机');assert.equal(visual['bubu-hug'][2],'duo');assert.equal(visual['bubu-dry'][0],'骑滑板车');assert.ok(html.includes("kind==='hug'?'bubu-hug'"));assert.ok(fs.readFileSync('desktop/visit.html','utf8').includes("raw+'bubu/bubu-hug.webp'"));assert.ok(fs.readFileSync('desktop/prepare.mjs','utf8').includes('bubu/bubu-hug.webp'));console.log('PASS: verified hug mapping and known mislabeled assets');
