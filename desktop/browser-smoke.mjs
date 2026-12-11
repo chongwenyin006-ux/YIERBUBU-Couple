@@ -37,6 +37,17 @@ try {
  assert.ok((await page.locator('#helpDiagnosis').textContent()).includes('交通素材'));
  await page.locator('.room-nav [data-view="home"]').click({timeout:5000});
  console.log('PASS: offline help search and local diagnosis');
+ await page.locator('.room-nav [data-view="games"]').click();
+ await page.locator('[data-game-open="pillow"]').click();
+ assert.ok(await page.locator('[data-game-pane="pillow"]').isVisible());
+ await page.evaluate(()=>{paired=true;quietMode=true;offerChallenge({id:'0123456789abcdef0123456789abcdef'},'board',()=>{document.documentElement.dataset.challengeTest='accepted'},()=>{document.documentElement.dataset.challengeTest='declined'})});
+ await page.locator('#challengeBell').click();
+ assert.ok((await page.locator('#challengeTitle').innerText()).includes('井字棋'));
+ await page.locator('#challengeYes').click();
+ await page.waitForFunction(()=>document.documentElement.dataset.challengeTest==='accepted');
+ await page.evaluate(()=>{paired=false;quietMode=false;challengeClear()});
+ await page.locator('.room-nav [data-view="home"]').click();
+ console.log('PASS: pillow lobby and explicit challenge acceptance');
  await page.locator('#pairShortcut').click({timeout:5000});
  assert.equal(await page.locator('#pairSetup').evaluate(el=>el.open),true,'pair panel failed');
  console.log('PASS: pair panel');
