@@ -24,21 +24,25 @@ try {
    const selector=room==='games'?'[data-panel="games"][data-game-pane="lobby"]':'[data-panel="'+room+'"]';
    await page.locator(selector).waitFor({state:'visible',timeout:5000});
    assert.equal(await page.locator('.room-nav [data-view="'+room+'"]').getAttribute('aria-pressed'),'true','navigation selection failed: '+room);
-   assert.equal(await page.locator('main > section[data-panel]:visible').evaluateAll(nodes=>nodes.every(el=>el.dataset.panel===room)),true,'unexpected visible room: '+room);
+   const visibleRooms=await page.locator('main > section[data-panel]:visible').evaluateAll(nodes=>nodes.map(el=>el.dataset.panel));
+   assert.ok(visibleRooms.length>0&&visibleRooms.every(panel=>panel===room),'unexpected visible room: '+room+' / '+JSON.stringify(visibleRooms));
    console.log('PASS: room '+room);
  }
  await page.locator('#pairShortcut').click({timeout:5000});
  assert.equal(await page.locator('#pairSetup').evaluate(el=>el.open),true,'pair panel failed');
+ console.log('PASS: pair panel');
  await page.locator('.room-nav [data-view="shout"]').click({timeout:5000});
  await page.locator('#travelOpen').click({timeout:5000});
  assert.equal(await page.locator('#travelModal').evaluate(el=>el.open),true,'travel popup failed');
  await page.locator('#travelClose').click({timeout:5000});
  assert.equal(await page.locator('#travelModal').evaluate(el=>el.open),false);
+ console.log('PASS: travel dialog open and close');
  for(const width of [1080,800,520]){
    await page.setViewportSize({width,height:720});
    await page.locator('.room-nav [data-view="home"]').click({timeout:5000});
    const sizes=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:innerWidth}));
    assert.ok(sizes.scroll<=sizes.width+2,'horizontal overflow '+JSON.stringify(sizes));
+   console.log('PASS: viewport '+width);
  }
  assert.deepEqual(errors,[],'uncaught browser exceptions');
  console.log('PASS: prepared couple window boots, all 8 rooms, pair, travel modal and viewport widths');
