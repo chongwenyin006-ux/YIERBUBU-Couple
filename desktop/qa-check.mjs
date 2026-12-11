@@ -93,3 +93,5 @@ const originFn=slice('function stickerOriginLabel(','function msg(');vm.runInNew
 assert.ok(html.indexOf("lastVehicleDraw='';")<html.indexOf("function drawVehicleCards("));assert.ok(html.indexOf("refreshTravelAssets();setInterval(refreshTravelAssets,2500)")>html.indexOf("initHomeV3();initHouse();initNotices();initCottageDialogs();"));assert.ok(html.includes("dataset.boot='ready'"));assert.ok(prep.includes('width:1080,height:720'));console.log('PASS: startup initialization ordering and recovery banner');
 
 assert.ok(prep.includes('window.set_enabled(true)?; window.set_focusable(true)?; window.set_ignore_cursor_events(false)?;'));assert.ok(prep.includes('couple-recover'));assert.ok(prep.includes('couple-reload'));assert.ok(html.includes("dialog.cottage-modal:not([open])"));console.log('PASS: native focus recovery and non-intercepting decorations');
+
+assert.ok(prep.includes('YIYUN_NATIVE_QA_REPORT'));assert.ok(prep.includes('if(qa){'));assert.ok(prep.includes('couple_qa_report'));console.log('PASS: local QA-only native reporting, no remote debug dependency');

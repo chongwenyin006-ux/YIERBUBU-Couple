@@ -78,7 +78,8 @@ jobs:
           if (-not $env:TAURI_SIGNING_PRIVATE_KEY) { throw 'Missing updater signing key' }
           npm run tauri:build
           if ($LASTEXITCODE -ne 0) { throw 'Signed build failed' }
-      - name: Launch and click the real Windows WebView2 application
+      - name: Launch packaged Windows QA and verify WebView2 hit targets
+        if: matrix.variant != 'production'
         run: node desktop/native-smoke.mjs
       - name: Upload native smoke failure diagnostics
         if: failure()

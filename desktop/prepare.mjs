@@ -26,7 +26,7 @@ html = one(html, '<button id="mini">小窝小窗</button>', '<button id="mini" h
 // Local preview supports data URLs from the persistent library.
 html = one(html, '<h2>表情包乐园 <small id="count"></small></h2>', '<h2>表情包乐园 <small id="count"></small></h2><small>点击图片：默认播放约6秒；勾选持续动作后只在自己的桌面显示。普通预览在已主动分享动作时可同步。点击发送才发送表情。</small>');
 html = one(html, 'https://cdn.jsdelivr.net/npm/pinyin-pro@3.18.2/dist/index.js', './vendor/pinyin-pro.js');
-if(qa){html=one(html,'BETA 3.6.6','BETA 3.6.6 · QA '+qaLetter);html=one(html,'正在检查一云的最新发布版本…','正在检查独立测试版 '+qaLetter+' 的签名更新…');}
+if(qa){html=one(html,'BETA 3.6.7','BETA 3.6.7 · QA '+qaLetter);html=one(html,'正在检查一云的最新发布版本…','正在检查独立测试版 '+qaLetter+' 的签名更新…');}
 html=one(html,"const UPDATE_CHANNEL='web';","const UPDATE_CHANNEL='"+variant+"';");
 html=one(html,'</body></html>','<script type="module" src="/src/mirror-renderer.ts"></script></body></html>');
 fs.copyFileSync(new URL('./mirror-renderer.ts',import.meta.url),path.join(base,'src/mirror-renderer.ts'));
@@ -61,7 +61,7 @@ patch('settings.html','<label class="switch-row">按键投影<input type="checkb
 const config = JSON.parse(read('src-tauri/tauri.conf.json'));
 config.productName=qa?'YIERBUBU QA '+qaLetter:'YIERBUBU Couple';
 config.identifier=qa?'local.yierbubu.couple.qa.'+qaLetter.toLowerCase():'local.yierbubu.couple';
-config.version='3.6.6';
+config.version='3.6.7';
 config.app.windows.find(w=>w.label==='main').title=qa?'一二布布 · 测试 '+qaLetter:'一二布布情侣桌宠';
 Object.assign(config.app.windows.find(w=>w.label==='pet-menu'),{width:550,height:385});
 Object.assign(config.app.windows.find(w=>w.label==='settings'),{title:'我的桌宠 · 基础设置',height:400});
@@ -280,4 +280,13 @@ write('src/style.css',read('src/style.css')+'\n'+".pet-toy-ball{position:absolut
 write('src/style.css',read('src/style.css')+'\n'+".visit-meeting[data-meeting=\"hug\"] #bear-scene,.visit-meeting[data-meeting=\"hug\"] .couple-sticker-body{animation:hostHug 2.8s ease-in-out both}.visit-meeting[data-meeting=\"kiss\"] #bear-scene,.visit-meeting[data-meeting=\"kiss\"] .couple-sticker-body{animation:hostKiss 2.4s ease-in-out both}.visit-meeting[data-meeting=\"prank_poke\"] #bear-scene,.visit-meeting[data-meeting=\"prank_poke\"] .couple-sticker-body{animation:hostPrank 2.2s ease-in-out both}@keyframes hostHug{28%,75%{transform:translateX(var(--meet-direction,10px)) scale(1.07)}45%,60%{transform:translateX(var(--meet-direction,10px)) scale(1.03,1.08)}}@keyframes hostKiss{35%,55%{transform:translateX(var(--meet-direction,10px)) scale(1.06)}70%{transform:translateY(-3px)}}@keyframes hostPrank{28%{transform:scale(.94,1.06)}50%,70%{transform:rotate(-4deg) translateY(-5px)}}@media(prefers-reduced-motion:reduce){.visit-meeting #bear-scene,.visit-meeting .couple-sticker-body{animation:none!important}}"+'\n');
 write('src/style.css',read('src/style.css')+'\n'+".weather-outfit{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:43;pointer-events:none}.weather-outfit[hidden]{display:none!important}.weather-dressed #bear-scene,.weather-dressed #key-projections{opacity:0}.visit-away .weather-outfit,.visit-meeting .weather-outfit,.couple-sticker-active .weather-outfit{display:none!important}"+'\n');
 write('src/style.css',read('src/style.css')+'\n'+".native-care-fx{position:absolute;z-index:56;top:18%;right:10%;font-size:23px;color:#c57d89;pointer-events:none;animation:careFxFloat 1.2s ease-in-out infinite}.native-care-fx[hidden]{display:none!important}.scene-stage[data-care-fx=\"rub\"] #bear-scene,.scene-stage[data-care-fx=\"wash\"] #bear-scene{animation:careFxRock .5s alternate 5}@keyframes careFxFloat{50%{transform:translateY(-9px);opacity:.7}}@keyframes careFxRock{to{transform:rotate(3deg) scale(1.02)}}@media(prefers-reduced-motion:reduce){.native-care-fx,.scene-stage[data-care-fx] #bear-scene{animation:none!important}}"+'\n');
+
+// QA-only self-test, activated solely by the runner's inherited environment. No debugging port.
+if(qa){
+  write('src-tauri/src/desktop.rs',read('src-tauri/src/desktop.rs')+'\n'+"\nfn native_qa_path() -> Option<std::path::PathBuf> {\n    let raw=std::env::var_os(\"YIYUN_NATIVE_QA_REPORT\")?;\n    let path=std::path::PathBuf::from(raw);\n    if !path.is_absolute() || path.file_name()?.to_str()? != \"yiyun-native-qa.json\" {return None;}\n    Some(path)\n}\n#[tauri::command]\npub fn couple_qa_state(window:WebviewWindow)->serde_json::Value{\n    let enabled=window.label()==\"couple\" && native_qa_path().is_some();\n    serde_json::json!({\"enabled\":enabled,\"visible\":enabled&&window.is_visible().unwrap_or(false),\"focused\":enabled&&window.is_focused().unwrap_or(false)})\n}\n#[tauri::command]\npub fn couple_qa_report(window:WebviewWindow,report:serde_json::Value)->Result<(),String>{\n    if window.label()!=\"couple\"{return Err(\"invalid QA source\".into());}\n    let path=native_qa_path().ok_or(\"QA not enabled\")?;\n    let mut data=report;\n    data[\"nativeVisible\"]=serde_json::json!(window.is_visible().unwrap_or(false));\n    data[\"nativeFocused\"]=serde_json::json!(window.is_focused().unwrap_or(false));\n    let bytes=serde_json::to_vec(&data).map_err(|e|e.to_string())?;\n    if bytes.len()>32768{return Err(\"QA report too long\".into());}\n    std::fs::write(path,bytes).map_err(|e|e.to_string())\n}\npub fn start_native_qa(app:&AppHandle){\n    let Some(path)=native_qa_path() else{return;};\n    let app=app.clone();\n    async_runtime::spawn_blocking(move||{\n        std::thread::sleep(Duration::from_millis(1200));\n        if let Err(e)=show_couple(&app){\n            let _=std::fs::write(path,serde_json::json!({\"ok\":false,\"error\":format!(\"native show_couple: {e}\")}).to_string());\n        }\n    });\n}\n");
+  patch('src-tauri/src/main.rs','.setup(desktop::setup)','.setup(|app| { desktop::setup(app)?; desktop::start_native_qa(app.handle()); Ok(()) })');
+  patch('src-tauri/src/main.rs','            desktop::get_pet_settings,','            desktop::get_pet_settings,\n            desktop::couple_qa_state,\n            desktop::couple_qa_report,');
+  const nativeQa=fs.readFileSync(new URL('./native-qa.js',import.meta.url),'utf8');
+  write('couple.html',one(read('couple.html'),'</body></html>','<script>'+nativeQa+'</script></body></html>'));
+}
 console.log('Prepared pinned upstream desktop source with native couple window and received-message overlay.');
