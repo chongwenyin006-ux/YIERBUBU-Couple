@@ -21,7 +21,11 @@ try {
  assert.ok(await page.locator('#meImg').getAttribute('src'),'avatar source missing');
  for(const room of ['shout','live','care','stickers','games','whisper','help','home']){
    await page.locator('.room-nav [data-view="'+room+'"]').click({timeout:5000});
-   assert.ok(await page.locator('[data-panel="'+room+'"]').isVisible(),'room failed: '+room);
+   const selector=room==='games'?'[data-panel="games"][data-game-pane="lobby"]':'[data-panel="'+room+'"]';
+   await page.locator(selector).waitFor({state:'visible',timeout:5000});
+   assert.equal(await page.locator('.room-nav [data-view="'+room+'"]').getAttribute('aria-pressed'),'true','navigation selection failed: '+room);
+   assert.equal(await page.locator('main > section[data-panel]:visible').evaluateAll(nodes=>nodes.every(el=>el.dataset.panel===room)),true,'unexpected visible room: '+room);
+   console.log('PASS: room '+room);
  }
  await page.locator('#pairShortcut').click({timeout:5000});
  assert.equal(await page.locator('#pairSetup').evaluate(el=>el.open),true,'pair panel failed');
