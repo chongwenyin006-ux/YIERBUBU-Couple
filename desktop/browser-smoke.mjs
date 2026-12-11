@@ -76,6 +76,8 @@ try {
  await page.locator('.room-nav [data-view="care"]').click();
  await page.evaluate(()=>openCarePicker('feed'));
  await page.locator('#carePicker .care-choice').filter({hasText:'QA 食物'}).waitFor({state:'visible'});
+ assert.equal(await page.locator('#foodTabs button').first().getAttribute('data-food-tab'),'all');
+ assert.equal(await page.locator('#foodTabs [data-food-tab="all"]').getAttribute('aria-pressed'),'true');
  await page.locator('#carePickerClose').click();
  await page.locator('.room-nav [data-view="shout"]').click();
  await page.locator('#travelOpen').click();
