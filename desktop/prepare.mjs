@@ -26,7 +26,7 @@ html = one(html, '<button id="mini">小窝小窗</button>', '<button id="mini" h
 // Local preview supports data URLs from the persistent library.
 html = one(html, '<h2>表情包乐园 <small id="count"></small></h2>', '<h2>表情包乐园 <small id="count"></small></h2><small>点击图片：默认播放约6秒；勾选持续动作后只在自己的桌面显示。普通预览在已主动分享动作时可同步。点击发送才发送表情。</small>');
 html = one(html, 'https://cdn.jsdelivr.net/npm/pinyin-pro@3.18.2/dist/index.js', './vendor/pinyin-pro.js');
-if(qa){html=one(html,'BETA 3.8.0','BETA 3.8.0 · QA '+qaLetter);html=one(html,'正在检查一云的最新发布版本…','正在检查独立测试版 '+qaLetter+' 的签名更新…');}
+if(qa){html=one(html,'BETA 3.8.1','BETA 3.8.1 · QA '+qaLetter);html=one(html,'正在检查一云的最新发布版本…','正在检查独立测试版 '+qaLetter+' 的签名更新…');}
 html=one(html,"const UPDATE_CHANNEL='web';","const UPDATE_CHANNEL='"+variant+"';");
 html=one(html,'</body></html>','<script type="module" src="/src/mirror-renderer.ts"></script></body></html>');
 fs.copyFileSync(new URL('./mirror-renderer.ts',import.meta.url),path.join(base,'src/mirror-renderer.ts'));
@@ -62,7 +62,7 @@ patch('settings.html','<label class="switch-row">按键投影<input type="checkb
 const config = JSON.parse(read('src-tauri/tauri.conf.json'));
 config.productName=qa?'YIERBUBU QA '+qaLetter:'YIERBUBU Couple';
 config.identifier=qa?'local.yierbubu.couple.qa.'+qaLetter.toLowerCase():'local.yierbubu.couple';
-config.version='3.8.0';
+config.version='3.8.1';
 config.app.windows.find(w=>w.label==='main').title=qa?'一二布布 · 测试 '+qaLetter:'一二布布情侣桌宠';
 Object.assign(config.app.windows.find(w=>w.label==='pet-menu'),{width:452,height:380});
 Object.assign(config.app.windows.find(w=>w.label==='settings'),{title:'我的桌宠 · 基础设置',height:400});
@@ -290,6 +290,6 @@ if(qa){
   const nativeQa=fs.readFileSync(new URL('./native-qa.js',import.meta.url),'utf8');
   write('couple.html',one(read('couple.html'),'</body></html>','<script>'+nativeQa+'</script></body></html>'));
 }
-write('src-tauri/src/desktop.rs',read('src-tauri/src/desktop.rs')+'\n'+"\n#[tauri::command]\npub async fn couple_original_assets(window:WebviewWindow)->Result<tauri::ipc::Response,String>{\n    if window.label()!=\"couple\"{return Err(\"invalid source\".into());}\n    let path=window.app_handle().path().download_dir().map_err(|e|e.to_string())?.join(\"YIERBUBU_Original_Assets.zip\");\n    async_runtime::spawn_blocking(move||{\n        use std::io::Read;\n        let file=match std::fs::File::open(&path){Ok(f)=>f,Err(e) if e.kind()==std::io::ErrorKind::NotFound=>return Ok(tauri::ipc::Response::new(Vec::<u8>::new())),Err(e)=>return Err(e.to_string())};\n        let limit=12*1024*1024;\n        let mut bytes=Vec::new();file.take(limit+1).read_to_end(&mut bytes).map_err(|e|e.to_string())?;\n        if bytes.len() as u64>limit{return Err(\"素材包超过12MB\".into());}\n        Ok(tauri::ipc::Response::new(bytes))\n    }).await.map_err(|e|e.to_string())?\n}\n");
+write('src-tauri/src/desktop.rs',read('src-tauri/src/desktop.rs')+'\n'+"\n#[tauri::command]\npub async fn couple_original_assets(window:WebviewWindow,offset:Option<u64>)->Result<serde_json::Value,String>{\n    if window.label()!=\"couple\"{return Err(\"invalid source\".into());}\n    let path_api=window.app_handle().path();\n    let mut paths=Vec::new();\n    if let Ok(dir)=path_api.local_data_dir(){paths.push(dir.join(\"YIYUN\").join(\"OriginalAssets\").join(\"YIERBUBU_Original_Assets.zip\"));}\n    if let Ok(dir)=path_api.download_dir(){paths.push(dir.join(\"YIERBUBU_Original_Assets.zip\"));}\n    async_runtime::spawn_blocking(move||{\n        use std::io::{Read,Seek,SeekFrom};\n        let mut found=None;\n        for path in paths {\n            match std::fs::File::open(&path){\n                Ok(file)=>{found=Some(file);break;},\n                Err(e) if e.kind()==std::io::ErrorKind::NotFound=>{},\n                Err(e)=>return Err(format!(\"素材包读取失败: {e}\"))\n            }\n        }\n        let Some(mut file)=found else{return Ok(serde_json::json!({\"found\":false,\"total\":0,\"offset\":0,\"bytes\":[]}));};\n        let total=file.metadata().map_err(|e|e.to_string())?.len();\n        if total==0||total>12*1024*1024{return Err(\"素材包为空或超过12MB\".into());}\n        let off=offset.unwrap_or(0);\n        if off>=total{return Err(\"素材包读取位置无效\".into());}\n        let len=(total-off).min(262144) as usize;\n        file.seek(SeekFrom::Start(off)).map_err(|e|e.to_string())?;\n        let mut bytes=vec![0u8;len];file.read_exact(&mut bytes).map_err(|e|e.to_string())?;\n        Ok(serde_json::json!({\"found\":true,\"total\":total,\"offset\":off,\"bytes\":bytes}))\n    }).await.map_err(|e|e.to_string())?\n}\n");
 patch('src-tauri/src/main.rs','            desktop::get_pet_settings,','            desktop::get_pet_settings,\n            desktop::couple_original_assets,');
 console.log('Prepared pinned upstream desktop source with native couple window and received-message overlay.');

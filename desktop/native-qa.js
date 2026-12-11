@@ -27,6 +27,10 @@
    require(document.documentElement.dataset.boot==='ready','boot: '+document.getElementById('bootErrorText')?.textContent);
    require(!!document.getElementById('meImg').getAttribute('src'),'avatar source missing');
    steps.push('boot');
+   const nativeBundle=await invoke('couple_original_assets',{offset:0});
+   require(nativeBundle&&typeof nativeBundle.found==='boolean','asset bridge response');
+   if(nativeBundle.found){require(Array.isArray(nativeBundle.bytes)&&nativeBundle.bytes.length===Math.min(262144,nativeBundle.total),'asset first chunk');if(nativeBundle.total>262144){const next=await invoke('couple_original_assets',{offset:262144});require(next.offset===262144&&next.total===nativeBundle.total&&next.bytes.length===Math.min(262144,next.total-262144),'asset second chunk')}}
+   steps.push('asset-bridge');
    for(const room of ['shout','live','care','stickers','games','whisper','help','home']){
      await click('.room-nav [data-view="'+room+'"]');
      const target=document.querySelector(room==='games'?'[data-panel="games"][data-game-pane="lobby"]':'[data-panel="'+room+'"]');

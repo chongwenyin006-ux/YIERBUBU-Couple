@@ -53,6 +53,35 @@ try {
    assert.ok(sizes.scroll<=sizes.width+2,'horizontal overflow '+JSON.stringify(sizes));
    console.log('PASS: viewport '+width);
  }
+
+ await page.locator('.room-nav [data-view="help"]').click();
+ const fixture=await page.evaluate(async()=>{
+   await new Promise((resolve,reject)=>{let i=0;const timer=setInterval(()=>{if(libraryReady){clearInterval(timer);resolve()}else if(++i>100){clearInterval(timer);reject(Error('library not ready'))}},50)});
+   const chunks=[];let offset=0;const central=[];
+   for(const [i,color] of ['#ff0033','#2266ff'].entries()){
+     const canvas=document.createElement('canvas');canvas.width=canvas.height=3;const ctx=canvas.getContext('2d');ctx.fillStyle=color;ctx.fillRect(0,0,3,3);
+     const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));const data=new Uint8Array(await blob.arrayBuffer()),sha=hex(await crypto.subtle.digest('SHA-256',data));
+     if(i===0)careOriginals.push(['QA_FOOD','feed',profile().role,'QA 食物',sha]);else travelAssets[vehicleChoices(profile().role)[0]][1]=sha;
+     const name=new TextEncoder().encode('qa'+i+'.png');const local=new Uint8Array(30+name.length+data.length),ld=new DataView(local.buffer);
+     let crc=0xffffffff;for(const byte of data){crc^=byte;for(let k=0;k<8;k++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)}crc=(crc^0xffffffff)>>>0;
+     ld.setUint32(0,0x04034b50,true);ld.setUint16(4,20,true);ld.setUint32(14,crc,true);ld.setUint32(18,data.length,true);ld.setUint32(22,data.length,true);ld.setUint16(26,name.length,true);local.set(name,30);local.set(data,30+name.length);
+     const c=new Uint8Array(46+name.length),cd=new DataView(c.buffer);cd.setUint32(0,0x02014b50,true);cd.setUint16(4,20,true);cd.setUint16(6,20,true);cd.setUint32(16,crc,true);cd.setUint32(20,data.length,true);cd.setUint32(24,data.length,true);cd.setUint16(28,name.length,true);cd.setUint32(42,offset,true);c.set(name,46);chunks.push(local);central.push(c);offset+=local.length;
+   }
+   const size=central.reduce((sum,c)=>sum+c.length,0),end=new Uint8Array(22),ed=new DataView(end.buffer);ed.setUint32(0,0x06054b50,true);ed.setUint16(8,2,true);ed.setUint16(10,2,true);ed.setUint32(12,size,true);ed.setUint32(16,offset,true);
+   return Array.from(new Uint8Array(await new Blob([...chunks,...central,end]).arrayBuffer()));
+ });
+ await page.locator('#helpBundleInput').setInputFiles({name:'qa-fixture.zip',mimeType:'application/zip',buffer:Buffer.from(fixture)});
+ await page.waitForFunction(()=>originalAssetCount().care===1&&originalAssetCount().travel===1,null,{timeout:15000});
+ assert.ok((await page.locator('#helpAssetStatus').innerText()).includes('养成 1/'));
+ await page.locator('.room-nav [data-view="care"]').click();
+ await page.evaluate(()=>openCarePicker('feed'));
+ await page.locator('#carePicker .care-choice').filter({hasText:'QA 食物'}).waitFor({state:'visible'});
+ await page.locator('#carePickerClose').click();
+ await page.locator('.room-nav [data-view="shout"]').click();
+ await page.locator('#travelOpen').click();
+ assert.ok(await page.locator('#vehicleCards button:not([disabled]) img').count()>0,'imported travel preview missing');
+ await page.locator('#travelClose').click();
+ console.log('PASS: same ZIP imports food and travel; both menus display verified synthetic test images');
  const menu=await browser.newPage({viewport:{width:452,height:380}});
  const menuErrors=[];
  menu.on('pageerror',e=>menuErrors.push(String(e)));
