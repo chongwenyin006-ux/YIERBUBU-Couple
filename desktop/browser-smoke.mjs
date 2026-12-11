@@ -28,6 +28,15 @@ try {
    assert.ok(visibleRooms.length>0&&visibleRooms.every(panel=>panel===room),'unexpected visible room: '+room+' / '+JSON.stringify(visibleRooms));
    console.log('PASS: room '+room);
  }
+ await page.locator('.room-nav [data-view="help"]').click({timeout:5000});
+ await page.locator('#helpSearch').fill('喂食没有食物');
+ await page.locator('#helpSearchGo').click();
+ assert.ok((await page.locator('#helpAnswer').innerText()).includes('喂食'));
+ await page.locator('#helpDiagnose').click();
+ assert.equal(await page.locator('#helpResults .help-result').count(),8);
+ assert.ok((await page.locator('#helpDiagnosis').textContent()).includes('交通素材'));
+ await page.locator('.room-nav [data-view="home"]').click({timeout:5000});
+ console.log('PASS: offline help search and local diagnosis');
  await page.locator('#pairShortcut').click({timeout:5000});
  assert.equal(await page.locator('#pairSetup').evaluate(el=>el.open),true,'pair panel failed');
  console.log('PASS: pair panel');
