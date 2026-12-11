@@ -26,8 +26,10 @@ html = one(html, '<button id="mini">小窝小窗</button>', '<button id="mini" h
 // Local preview supports data URLs from the persistent library.
 html = one(html, '<h2>表情包乐园 <small id="count"></small></h2>', '<h2>表情包乐园 <small id="count"></small></h2><small>点击图片：默认播放约6秒；勾选持续动作后只在自己的桌面显示。普通预览在已主动分享动作时可同步。点击发送才发送表情。</small>');
 html = one(html, 'https://cdn.jsdelivr.net/npm/pinyin-pro@3.18.2/dist/index.js', './vendor/pinyin-pro.js');
-if(qa){html=one(html,'BETA 3.2.2','BETA 3.2.2 · QA '+qaLetter);html=one(html,'正在检查一云的最新发布版本…','正在检查独立测试版 '+qaLetter+' 的签名更新…');}
+if(qa){html=one(html,'BETA 3.3.0','BETA 3.3.0 · QA '+qaLetter);html=one(html,'正在检查一云的最新发布版本…','正在检查独立测试版 '+qaLetter+' 的签名更新…');}
 html=one(html,"const UPDATE_CHANNEL='web';","const UPDATE_CHANNEL='"+variant+"';");
+html=one(html,'</body></html>','<script type="module" src="/src/mirror-renderer.ts"></script></body></html>');
+fs.copyFileSync(new URL('./mirror-renderer.ts',import.meta.url),path.join(base,'src/mirror-renderer.ts'));
 write('couple.html',html);
 fs.copyFileSync(new URL('./arcade.html',import.meta.url),path.join(base,'arcade.html'));
 fs.mkdirSync(path.join(base,'public'),{recursive:true});
@@ -59,7 +61,7 @@ patch('settings.html','<label class="switch-row">按键投影<input type="checkb
 const config = JSON.parse(read('src-tauri/tauri.conf.json'));
 config.productName=qa?'YIERBUBU QA '+qaLetter:'YIERBUBU Couple';
 config.identifier=qa?'local.yierbubu.couple.qa.'+qaLetter.toLowerCase():'local.yierbubu.couple';
-config.version='3.2.2';
+config.version='3.3.0';
 config.app.windows.find(w=>w.label==='main').title=qa?'一二布布 · 测试 '+qaLetter:'一二布布情侣桌宠';
 Object.assign(config.app.windows.find(w=>w.label==='pet-menu'),{width:550,height:385});
 Object.assign(config.app.windows.find(w=>w.label==='settings'),{title:'我的桌宠 · 基础设置',height:400});
