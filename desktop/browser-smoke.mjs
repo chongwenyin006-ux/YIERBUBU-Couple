@@ -82,6 +82,13 @@ try {
  await page.locator('.room-nav [data-view="shout"]').click();
  await page.locator('#travelOpen').click();
  assert.ok(await page.locator('#vehicleCards button:not([disabled]) img').count()>0,'imported travel preview missing');
+ assert.equal(await page.locator('#vehicleCards button[data-vehicle]').count(),17);
+ const shared=await page.evaluate(()=>({a:vehicleChoices('一二'),b:vehicleChoices('布布'),expected:Object.keys(travelAssets)}));
+ assert.deepEqual(shared.a,shared.b);assert.deepEqual(shared.a,shared.expected);
+ assert.equal(await page.locator('#vehicleCards button[data-vehicle="A6"]').count(),1);
+ await page.locator('#vehicleCards button[data-vehicle="A1"]').click();
+ assert.equal(await page.locator('#visitVehicle').inputValue(),'A1');
+ console.log('PASS: both roles share all 16 original travel assets, selected ID retained');
  await page.locator('#travelClose').click();
  console.log('PASS: same ZIP imports food and travel; both menus display verified synthetic test images');
  const menu=await browser.newPage({viewport:{width:452,height:380}});
