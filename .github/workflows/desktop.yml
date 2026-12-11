@@ -59,6 +59,15 @@ jobs:
         env:
           YIYUN_UPDATER_PUBLIC_KEY: ${{ vars.YIYUN_UPDATER_PUBLIC_KEY }}
         run: node desktop/prepare.mjs upstream index.html
+      - name: Install browser smoke-test runner
+        shell: pwsh
+        run: |
+          npm install --prefix .qa-browser --no-audit --no-fund --save-exact playwright@1.51.1
+          if ($LASTEXITCODE -ne 0) { throw 'Playwright install failed' }
+          node .qa-browser/node_modules/playwright/cli.js install chromium
+          if ($LASTEXITCODE -ne 0) { throw 'Browser install failed' }
+      - name: Open and click prepared couple window in browser
+        run: node desktop/browser-smoke.mjs
       - name: Build signed Windows installer
         working-directory: upstream
         env:

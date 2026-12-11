@@ -26,7 +26,7 @@ html = one(html, '<button id="mini">小窝小窗</button>', '<button id="mini" h
 // Local preview supports data URLs from the persistent library.
 html = one(html, '<h2>表情包乐园 <small id="count"></small></h2>', '<h2>表情包乐园 <small id="count"></small></h2><small>点击图片：默认播放约6秒；勾选持续动作后只在自己的桌面显示。普通预览在已主动分享动作时可同步。点击发送才发送表情。</small>');
 html = one(html, 'https://cdn.jsdelivr.net/npm/pinyin-pro@3.18.2/dist/index.js', './vendor/pinyin-pro.js');
-if(qa){html=one(html,'BETA 3.6.2','BETA 3.6.2 · QA '+qaLetter);html=one(html,'正在检查一云的最新发布版本…','正在检查独立测试版 '+qaLetter+' 的签名更新…');}
+if(qa){html=one(html,'BETA 3.6.3','BETA 3.6.3 · QA '+qaLetter);html=one(html,'正在检查一云的最新发布版本…','正在检查独立测试版 '+qaLetter+' 的签名更新…');}
 html=one(html,"const UPDATE_CHANNEL='web';","const UPDATE_CHANNEL='"+variant+"';");
 html=one(html,'</body></html>','<script type="module" src="/src/mirror-renderer.ts"></script></body></html>');
 fs.copyFileSync(new URL('./mirror-renderer.ts',import.meta.url),path.join(base,'src/mirror-renderer.ts'));
@@ -61,7 +61,7 @@ patch('settings.html','<label class="switch-row">按键投影<input type="checkb
 const config = JSON.parse(read('src-tauri/tauri.conf.json'));
 config.productName=qa?'YIERBUBU QA '+qaLetter:'YIERBUBU Couple';
 config.identifier=qa?'local.yierbubu.couple.qa.'+qaLetter.toLowerCase():'local.yierbubu.couple';
-config.version='3.6.2';
+config.version='3.6.3';
 config.app.windows.find(w=>w.label==='main').title=qa?'一二布布 · 测试 '+qaLetter:'一二布布情侣桌宠';
 Object.assign(config.app.windows.find(w=>w.label==='pet-menu'),{width:550,height:385});
 Object.assign(config.app.windows.find(w=>w.label==='settings'),{title:'我的桌宠 · 基础设置',height:400});
@@ -70,7 +70,7 @@ config.app.windows.push({label:'arcade',url:'arcade.html',title:'一云 · 桌�
 config.app.windows.push({label:'remote-pet',url:'remote-pet.html',title:'一云 · 另一半的桌宠',create:false,visible:false,focus:false,width:174,height:178,x:80,y:140,transparent:true,decorations:false,shadow:false,alwaysOnTop:true,resizable:false,skipTaskbar:true});
 config.app.windows.push({label:'visit',url:'visit.html',title:'一云 · 串门小信使',create:false,visible:false,focus:false,width:288,height:345,x:140,y:180,transparent:true,decorations:false,shadow:false,alwaysOnTop:true,resizable:false,skipTaskbar:true});
 config.app.windows.push({label:'travel',url:'travel.html',title:'一云 · 小熊旅行',create:false,visible:false,focus:false,width:144,height:148,x:0,y:0,transparent:true,decorations:false,shadow:false,alwaysOnTop:true,resizable:false,skipTaskbar:true});
-config.app.windows.push({label:'couple',url:'couple.html',title:'一云 · 一二布布情侣小窝',create:true,visible:false,focus:false,width:1320,height:840,minWidth:420,minHeight:540,center:true,resizable:true});
+config.app.windows.push({label:'couple',url:'couple.html',title:'一云 · 一二布布情侣小窝',create:true,visible:false,focus:false,width:1080,height:720,minWidth:420,minHeight:440,center:true,resizable:true});
 const updaterKey=process.env.YIYUN_UPDATER_PUBLIC_KEY?.trim();
 if(!updaterKey||!/^[A-Za-z0-9+/=\r\n]+$/.test(updaterKey))throw Error('Configure YIYUN_UPDATER_PUBLIC_KEY first.');
 config.bundle.createUpdaterArtifacts=true;
