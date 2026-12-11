@@ -85,7 +85,7 @@ jobs:
           Copy-Item upstream/LICENSE out/UPSTREAM-LICENSE.txt
           Copy-Item upstream/node_modules/three/LICENSE out/THREE-LICENSE.txt
           Copy-Item upstream/node_modules/pinyin-pro/LICENSE out/PINYIN-PRO-LICENSE.txt
-          if ($env:YIYUN_BUILD_VARIANT -ne 'production') { Remove-Item out/latest.json }
+          if ($env:YIYUN_BUILD_VARIANT -ne 'production') { Remove-Item out/latest.json; $version | Set-Content -Encoding ascii out/qa-version.txt }
           $hash = (Get-FileHash out/YIERBUBU-Couple-Setup.exe -Algorithm SHA256).Hash.ToLower()
           "$hash  YIERBUBU-Couple-Setup.exe" | Set-Content -Encoding ascii out/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
@@ -115,3 +115,63 @@ jobs:
           $releaseId = $matches[0].id
           gh api --method PATCH "repos/$env:GITHUB_REPOSITORY/releases/$releaseId" -F draft=false -f make_latest=true
           if ($LASTEXITCODE -ne 0) { throw 'Release publishing failed' }
+
+  qa_bundle:
+    needs: windows
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.publish) }}
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: YIERBUBU-Couple-qa-*-Windows
+          path: qa-packs
+      - name: Assemble A and B in one download
+        shell: pwsh
+        run: |
+          $a = "qa-packs/YIERBUBU-Couple-qa-a-Windows"
+          $b = "qa-packs/YIERBUBU-Couple-qa-b-Windows"
+          $v = (Get-Content "$a/qa-version.txt" -Raw).Trim()
+          if ($v -notmatch '^\d+\.\d+\.\d+$' -or $v -ne (Get-Content "$b/qa-version.txt" -Raw).Trim()) { throw 'QA versions differ' }
+          New-Item -ItemType Directory -Force qa-out, qa-bundle | Out-Null
+          foreach ($variant in @('qa-a','qa-b')) {
+            $src = "qa-packs/YIERBUBU-Couple-$variant-Windows"
+            $name = "YIERBUBU-$variant-$v-Setup.exe"
+            $expected = ((Get-Content "$src/SHA256SUMS.txt" -Raw).Trim() -split '\s+')[0]
+            $actual = (Get-FileHash "$src/YIERBUBU-Couple-Setup.exe" -Algorithm SHA256).Hash.ToLower()
+            if ($expected -ne $actual) { throw 'Artifact hash mismatch' }
+            Copy-Item "$src/YIERBUBU-Couple-Setup.exe" "qa-out/$name"
+            Copy-Item "$src/YIERBUBU-Couple-Setup.exe.sig" "qa-out/$name.sig"
+            Copy-Item "qa-out/$name" "qa-bundle/$name"
+            $url = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/desktop-qa-channel/$name"
+            @{version=$v;notes="QA $variant - independent signed test channel";platforms=@{'windows-x86_64'=@{url=$url;signature=(Get-Content "$src/YIERBUBU-Couple-Setup.exe.sig" -Raw).Trim()}}} | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8NoBOM "qa-out/$variant.json"
+          }
+          Copy-Item "$a/*LICENSE.txt" qa-bundle/
+          Get-ChildItem qa-bundle/*.exe | ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)" } | Set-Content -Encoding ascii qa-bundle/SHA256SUMS.txt
+          'Install both QA A and QA B once. Later, open each app and use Check for updates. QA saves remain separate. Production is not updated.' | Set-Content -Encoding utf8 qa-bundle/README.txt
+          Compress-Archive -Path qa-bundle/* -DestinationPath "qa-out/YIERBUBU-QA-AB-$v.zip"
+          $v | Set-Content -Encoding ascii qa-out/version.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: YIERBUBU-QA-AB
+          path: qa-out/YIERBUBU-QA-AB-*.zip
+          overwrite: true
+      - name: Publish separate signed QA update channel
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = 'desktop-qa-channel'
+          $v = (Get-Content qa-out/version.txt -Raw).Trim()
+          $existing = gh release view $tag --repo $env:GITHUB_REPOSITORY --json isPrerelease 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            if (-not ($existing | ConvertFrom-Json).isPrerelease) { throw 'QA channel must be a prerelease' }
+          } else {
+            gh release create $tag --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title 'YIERBUBU QA A/B - test updates only' --notes 'Separate signed test installers; not a production update. Private sticker files are not included.' --prerelease --latest=false
+            if ($LASTEXITCODE -ne 0) { throw 'QA channel creation failed' }
+          }
+          $assets = @(Get-ChildItem qa-out/*.exe,qa-out/*.exe.sig,qa-out/*.zip | ForEach-Object { $_.FullName })
+          gh release upload $tag @assets --repo $env:GITHUB_REPOSITORY
+          if ($LASTEXITCODE -ne 0) { throw 'QA installer upload failed; versioned files must not be overwritten' }
+          gh release upload $tag qa-out/qa-a.json qa-out/qa-b.json --repo $env:GITHUB_REPOSITORY --clobber
+          if ($LASTEXITCODE -ne 0) { throw 'QA channel manifest publishing failed' }

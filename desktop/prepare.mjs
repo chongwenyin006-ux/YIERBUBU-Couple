@@ -26,7 +26,7 @@ html = one(html, '<button id="mini">小窝小窗</button>', '<button id="mini" h
 // Local preview supports data URLs from the persistent library.
 html = one(html, '<h2>表情包乐园 <small id="count"></small></h2>', '<h2>表情包乐园 <small id="count"></small></h2><small>点击图片：默认播放约6秒；勾选持续动作后只在自己的桌面显示。普通预览在已主动分享动作时可同步。点击发送才发送表情。</small>');
 html = one(html, 'https://cdn.jsdelivr.net/npm/pinyin-pro@3.18.2/dist/index.js', './vendor/pinyin-pro.js');
-if(qa){html=one(html,'BETA 2.5.6','BETA 2.5.6 · QA '+qaLetter);html=one(html,"async function checkUpdate(){","async function checkUpdate(){ $('updateStatus').textContent='独立测试版，请通过测试安装包更新。';return;");}
+if(qa){html=one(html,'BETA 2.5.7','BETA 2.5.7 · QA '+qaLetter);html=one(html,'正在检查一云的最新发布版本…','正在检查独立测试版 '+qaLetter+' 的签名更新…');}
 write('couple.html',html);
 fs.copyFileSync(new URL('./arcade.html',import.meta.url),path.join(base,'arcade.html'));
 fs.mkdirSync(path.join(base,'public'),{recursive:true});
@@ -55,7 +55,7 @@ patch('settings.html','<label class="switch-row">按键投影<input type="checkb
 const config = JSON.parse(read('src-tauri/tauri.conf.json'));
 config.productName=qa?'YIERBUBU QA '+qaLetter:'YIERBUBU Couple';
 config.identifier=qa?'local.yierbubu.couple.qa.'+qaLetter.toLowerCase():'local.yierbubu.couple';
-config.version='2.5.6';
+config.version='2.5.7';
 config.app.windows.find(w=>w.label==='main').title=qa?'一二布布 · 测试 '+qaLetter:'一二布布情侣桌宠';
 Object.assign(config.app.windows.find(w=>w.label==='pet-menu'),{width:550,height:385});
 Object.assign(config.app.windows.find(w=>w.label==='settings'),{title:'我的桌宠 · 基础设置',height:400});
@@ -68,7 +68,7 @@ config.app.windows.push({label:'couple',url:'couple.html',title:'一云 · 一�
 const updaterKey=process.env.YIYUN_UPDATER_PUBLIC_KEY?.trim();
 if(!updaterKey||!/^[A-Za-z0-9+/=\r\n]+$/.test(updaterKey))throw Error('Configure YIYUN_UPDATER_PUBLIC_KEY first.');
 config.bundle.createUpdaterArtifacts=true;
-config.plugins={...config.plugins,updater:{pubkey:updaterKey,endpoints:['https://github.com/chongwenyin006-ux/YIERBUBU-Couple/releases/latest/download/latest.json'],requireSignedVersion:true,windows:{installMode:'passive'}}};
+config.plugins={...config.plugins,updater:{pubkey:updaterKey,endpoints:[qa?'https://github.com/chongwenyin006-ux/YIERBUBU-Couple/releases/download/desktop-qa-channel/'+variant+'.json':'https://github.com/chongwenyin006-ux/YIERBUBU-Couple/releases/latest/download/latest.json'],requireSignedVersion:true,windows:{installMode:'passive'}}};
 config.bundle.publisher='一云';
 config.bundle.shortDescription='一云 · 一二布布情侣桌宠（非官方增强版）';
 // The web companion uses local PeerJS code; no remotely loaded executable JS.
@@ -83,7 +83,7 @@ const rust = [
 'static INSTALLING_UPDATE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);',
 '#[tauri::command]',
 'pub async fn couple_signed_check(window: WebviewWindow) -> Result<Option<String>, String> {',
-'    if window.app_handle().config().identifier != "local.yierbubu.couple" { return Err("QA builds cannot install production updates".into()); }',
+'    if !["local.yierbubu.couple","local.yierbubu.couple.qa.a","local.yierbubu.couple.qa.b"].contains(&window.app_handle().config().identifier.as_str()) { return Err("unknown update channel".into()); }',
 '    if window.label() != "couple" { return Err("invalid source".into()); }',
 '    let updater = window.app_handle().updater().map_err(|e|e.to_string())?;',
 '    let update = updater.check().await.map_err(|e|e.to_string())?;',
@@ -91,7 +91,7 @@ const rust = [
 '}',
 '#[tauri::command]',
 'pub async fn couple_signed_install(window: WebviewWindow, version: String) -> Result<(), String> {',
-'    if window.app_handle().config().identifier != "local.yierbubu.couple" { return Err("QA builds cannot install production updates".into()); }',
+'    if !["local.yierbubu.couple","local.yierbubu.couple.qa.a","local.yierbubu.couple.qa.b"].contains(&window.app_handle().config().identifier.as_str()) { return Err("unknown update channel".into()); }',
 '    if window.label() != "couple" { return Err("invalid source".into()); }',
 '    use std::sync::atomic::Ordering;',
 '    if INSTALLING_UPDATE.swap(true, Ordering::SeqCst) { return Err("update already in progress".into()); }',
