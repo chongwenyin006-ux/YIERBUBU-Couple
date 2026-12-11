@@ -44,6 +44,18 @@ try {
    assert.ok(sizes.scroll<=sizes.width+2,'horizontal overflow '+JSON.stringify(sizes));
    console.log('PASS: viewport '+width);
  }
+ const menu=await page.context().newPage();
+ await menu.setViewportSize({width:452,height:380});
+ await menu.goto('http://127.0.0.1:5173/pet-menu.html',{waitUntil:'domcontentloaded'});
+ await menu.locator('#houseFront [data-local="care"]').click({timeout:5000});
+ await menu.locator('#houseCare [data-action="careFeed"]').waitFor({state:'visible'});
+ await menu.locator('#houseCare [data-local="back"]').click({timeout:5000});
+ await menu.locator('#houseFront [data-local="quit"]').click({timeout:5000});
+ await menu.locator('#houseQuit [data-action="quit"]').waitFor({state:'visible'});
+ await menu.locator('#houseQuit [data-local="back"]').click({timeout:5000});
+ await menu.locator('#houseFront [data-action="update"]').waitFor({state:'visible'});
+ await menu.close();
+ console.log('PASS: compact menu care, exit confirmation, update shortcut');
  assert.deepEqual(errors,[],'uncaught browser exceptions');
  console.log('PASS: prepared couple window boots, all 8 rooms, pair, travel modal and viewport widths');
 }finally{await browser?.close();await server.close()}
