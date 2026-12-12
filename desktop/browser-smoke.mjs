@@ -70,6 +70,7 @@ try {
  console.log('PASS: pair panel');
  await page.locator('.room-nav [data-view="shout"]').click({timeout:5000});
  assert.equal(await page.locator('#v4VehicleInline #vehicleCards [data-vehicle]').count(),17);await page.locator('#v4VehicleInline').waitFor({state:'visible'});
+ await page.locator('[data-v4-vehicle-filter="C"]').click();assert.equal(await page.locator('#vehicleCards [data-vehicle]:visible').count(),2);await page.locator('[data-v4-vehicle-filter="all"]').click();assert.equal(await page.locator('#vehicleCards [data-vehicle]:visible').count(),17);
  await page.locator('#travelOpen').click({timeout:5000});
  assert.equal(await page.locator('#travelModal').evaluate(el=>el.open),true,'travel popup failed');
  await page.locator('#travelClose').click({timeout:5000});
