@@ -32,6 +32,7 @@
    if(nativeBundle.found){require(Array.isArray(nativeBundle.bytes)&&nativeBundle.bytes.length===Math.min(262144,nativeBundle.total),'asset first chunk');if(nativeBundle.total>262144){const next=await invoke('couple_original_assets',{offset:262144});require(next.offset===262144&&next.total===nativeBundle.total&&next.bytes.length===Math.min(262144,next.total-262144),'asset second chunk')}}
    steps.push('asset-bridge');
    for(const room of ['shout','live','care','stickers','games','whisper','help','home']){
+     if(['live','help'].includes(room))await click('.room-nav [data-view="about"]');if(room==='stickers')await click('.room-nav [data-view="whisper"]');
      await click('.room-nav [data-view="'+room+'"]');
      const target=document.querySelector(room==='games'?'[data-panel="games"][data-game-pane="lobby"]':'[data-panel="'+room+'"]');
      require(visible(target),'room not visible '+room);
@@ -39,7 +40,7 @@
      steps.push(room);
    }
    await click('#pairShortcut');require(document.getElementById('pairSetup').open,'pair panel');steps.push('pair');
-   await click('.room-nav [data-view="shout"]');await click('#travelOpen');require(document.getElementById('travelModal').open,'travel popup');await click('#travelClose');require(!document.getElementById('travelModal').open,'travel close');steps.push('travel');
+   await click('.room-nav [data-view="shout"]');require(visible(document.getElementById('vehicleCards')),'inline vehicle grid');await click('#travelOpen');require(document.getElementById('travelModal').open,'travel popup');await click('#travelClose');require(!document.getElementById('travelModal').open,'travel close');steps.push('travel');
    require(!errors.length,'runtime errors '+errors.join('; '));
    await invoke('couple_qa_report',{report:{ok:true,steps,errors,boot:document.documentElement.dataset.boot,width:innerWidth,height:innerHeight}});
  }catch(e){await invoke('couple_qa_report',{report:{ok:false,steps,errors,error:String(e),boot:document.documentElement.dataset.boot,bootDetail:document.getElementById('bootErrorText')?.textContent,width:innerWidth,height:innerHeight}}).catch(console.error)}

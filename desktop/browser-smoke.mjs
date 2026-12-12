@@ -20,6 +20,7 @@ try {
  assert.equal(await page.locator('html').getAttribute('data-boot'),'ready',errors.join('\n'));
  assert.ok(await page.locator('#meImg').getAttribute('src'),'avatar source missing');
  for(const room of ['shout','live','care','stickers','games','whisper','help','home']){
+   if(['live','help'].includes(room))await page.locator('.room-nav [data-view="about"]').click();if(room==='stickers')await page.locator('.room-nav [data-view="whisper"]').click();
    await page.locator('.room-nav [data-view="'+room+'"]').click({timeout:5000});
    const selector=room==='games'?'[data-panel="games"][data-game-pane="lobby"]':'[data-panel="'+room+'"]';
    await page.locator(selector).waitFor({state:'visible',timeout:5000});
@@ -28,6 +29,7 @@ try {
    assert.ok(visibleRooms.length>0&&visibleRooms.every(panel=>panel===room),'unexpected visible room: '+room+' / '+JSON.stringify(visibleRooms));
    console.log('PASS: room '+room);
  }
+ await page.locator('.room-nav [data-view="about"]').click();
  await page.locator('.room-nav [data-view="help"]').click({timeout:5000});
  await page.locator('#helpSearch').fill('喂食没有食物');
  await page.locator('#helpSearchGo').click();
@@ -67,6 +69,7 @@ try {
  assert.equal(await page.locator('#pairSetup').evaluate(el=>el.open),true,'pair panel failed');
  console.log('PASS: pair panel');
  await page.locator('.room-nav [data-view="shout"]').click({timeout:5000});
+ assert.equal(await page.locator('#v4VehicleInline #vehicleCards [data-vehicle]').count(),17);await page.locator('#v4VehicleInline').waitFor({state:'visible'});
  await page.locator('#travelOpen').click({timeout:5000});
  assert.equal(await page.locator('#travelModal').evaluate(el=>el.open),true,'travel popup failed');
  await page.locator('#travelClose').click({timeout:5000});
@@ -80,6 +83,7 @@ try {
    console.log('PASS: viewport '+width);
  }
 
+ await page.locator('.room-nav [data-view="about"]').click();
  await page.locator('.room-nav [data-view="help"]').click();
  const fixture=await page.evaluate(async()=>{
    await new Promise((resolve,reject)=>{let i=0;const timer=setInterval(()=>{if(libraryReady){clearInterval(timer);resolve()}else if(++i>100){clearInterval(timer);reject(Error('library not ready'))}},50)});
@@ -106,7 +110,6 @@ try {
  assert.equal(await page.locator('#foodTabs [data-food-tab="all"]').getAttribute('aria-pressed'),'true');
  await page.locator('#carePickerClose').click();
  await page.locator('.room-nav [data-view="shout"]').click();
- await page.locator('#travelOpen').click();
  assert.ok(await page.locator('#vehicleCards button:not([disabled]) img').count()>0,'imported travel preview missing');
  assert.equal(await page.locator('#vehicleCards button[data-vehicle]').count(),17);
  const shared=await page.evaluate(()=>({a:vehicleChoices('一二'),b:vehicleChoices('布布'),expected:Object.keys(travelAssets)}));
@@ -115,7 +118,6 @@ try {
  await page.locator('#vehicleCards button[data-vehicle="A1"]').click();
  assert.equal(await page.locator('#visitVehicle').inputValue(),'A1');
  console.log('PASS: both roles share all 16 original travel assets, selected ID retained');
- await page.locator('#travelClose').click();
  console.log('PASS: same ZIP imports food and travel; both menus display verified synthetic test images');
  const menu=await browser.newPage({viewport:{width:452,height:380}});
  const menuErrors=[];
