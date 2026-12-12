@@ -69,7 +69,8 @@ try {
  console.log('PASS: challenge delivery receipt, appointment acceptance and history dialog');
  await page.locator('#pairShortcut').click({timeout:5000});
  assert.equal(await page.locator('#pairSetup').evaluate(el=>el.open),true,'pair panel failed');
- console.log('PASS: pair panel');
+ assert.equal(await page.locator('#rememberPair').isChecked(),true);await page.locator('#nickname').fill('Elyn');await page.locator('#role').selectOption('布布');assert.ok((await page.locator('#pairMineName').innerText()).includes('Elyn · 布布'));await page.locator('#role').selectOption('一二');assert.equal(await page.locator('#nickname').inputValue(),'Elyn');
+ console.log('PASS: pair panel, role identity and explicit remember preference');
  await page.locator('.room-nav [data-view="shout"]').click({timeout:5000});
  assert.equal(await page.locator('#v4VehicleInline #vehicleCards [data-vehicle]').count(),17);await page.locator('#v4VehicleInline').waitFor({state:'visible'});
  await page.locator('[data-v4-vehicle-filter="C"]').click();assert.equal(await page.locator('#vehicleCards [data-vehicle]:visible').count(),2);await page.locator('[data-v4-vehicle-filter="all"]').click();assert.equal(await page.locator('#vehicleCards [data-vehicle]:visible').count(),17);
