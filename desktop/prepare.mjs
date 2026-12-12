@@ -26,7 +26,7 @@ html = one(html, '<button id="mini">小窝小窗</button>', '<button id="mini" h
 // Local preview supports data URLs from the persistent library.
 html = one(html, '<h2>表情包乐园 <small id="count"></small></h2>', '<h2>表情包乐园 <small id="count"></small></h2><small>点击图片：默认播放约6秒；勾选持续动作后只在自己的桌面显示。普通预览在已主动分享动作时可同步。点击发送才发送表情。</small>');
 html = one(html, 'https://cdn.jsdelivr.net/npm/pinyin-pro@3.18.2/dist/index.js', './vendor/pinyin-pro.js');
-if(qa){html=one(html,'BETA 4.0.5','BETA 4.0.5 · QA '+qaLetter);html=one(html,'正在检查一云的最新发布版本…','正在检查独立测试版 '+qaLetter+' 的签名更新…');}
+if(qa){html=one(html,'BETA 4.0.6','BETA 4.0.6 · QA '+qaLetter);html=one(html,'正在检查一云的最新发布版本…','正在检查独立测试版 '+qaLetter+' 的签名更新…');}
 html=one(html,"const UPDATE_CHANNEL='web';","const UPDATE_CHANNEL='"+variant+"';");
 html=one(html,'</body></html>','<script type="module" src="/src/mirror-renderer.ts"></script></body></html>');
 fs.copyFileSync(new URL('./mirror-renderer.ts',import.meta.url),path.join(base,'src/mirror-renderer.ts'));
@@ -62,7 +62,7 @@ patch('settings.html','<label class="switch-row">按键投影<input type="checkb
 const config = JSON.parse(read('src-tauri/tauri.conf.json'));
 config.productName=qa?'YIERBUBU QA '+qaLetter:'YIERBUBU Couple';
 config.identifier=qa?'local.yierbubu.couple.qa.'+qaLetter.toLowerCase():'local.yierbubu.couple';
-config.version='4.0.5';
+config.version='4.0.6';
 config.app.windows.find(w=>w.label==='main').title=qa?'一二布布 · 测试 '+qaLetter:'一二布布情侣桌宠';
 Object.assign(config.app.windows.find(w=>w.label==='pet-menu'),{width:452,height:380});
 Object.assign(config.app.windows.find(w=>w.label==='settings'),{title:'我的桌宠 · 基础设置',height:400});
@@ -174,6 +174,7 @@ const rust = [
 ].join('\n');
 const remoteRust = [
 'static REMOTE_PET: Mutex<Option<serde_json::Value>> = Mutex::new(None);',
+'static REMOTE_PET_LEASE: Mutex<Option<std::time::Instant>> = Mutex::new(None);',
 '#[tauri::command]',
 'pub async fn couple_remote_update(window: WebviewWindow, enabled: bool, role: String, name: String, action: String, simulated: bool, image: Option<String>, mood: Option<String>, started_at: Option<u64>, motion_id: Option<String>) -> Result<(), String> {',
 '    if window.label() != "couple" { return Err("invalid source".into()); }',
@@ -186,6 +187,7 @@ const remoteRust = [
 '            if let Some(pet) = app.get_webview_window("remote-pet") { pet.hide().map_err(|e| e.to_string())?; }',
 '            return Ok(());',
 '        }',
+'        *REMOTE_PET_LEASE.lock().unwrap() = Some(std::time::Instant::now());',
 '        *REMOTE_PET.lock().unwrap() = Some(serde_json::json!({"role":role,"name":name.chars().take(24).collect::<String>(),"action":action,"simulated":simulated,"image":image,"mood":mood.unwrap_or_default().chars().take(24).collect::<String>(),"startedAt":started_at.unwrap_or(0),"motionId":motion_id.filter(|s|s.len()==32&&s.bytes().all(|b|b.is_ascii_hexdigit()))}));',
 '        if let Some(pet) = app.get_webview_window("remote-pet") { if !pet.is_visible().unwrap_or(false) { pet.show().map_err(|e| e.to_string())?; } return Ok(()); }',
 '        let config = app.config().app.windows.iter().find(|w| w.label == "remote-pet").ok_or("missing window config")?;',
@@ -198,6 +200,8 @@ const remoteRust = [
 'pub fn couple_remote_snapshot(window: WebviewWindow) -> Option<serde_json::Value> {',
 '    if window.label() != "remote-pet" { return None; }',
 '    if !window.app_handle().get_webview_window("main").map(|w|w.is_visible().unwrap_or(false)).unwrap_or(false) || PET_QUIET.load(std::sync::atomic::Ordering::Relaxed) { let _=window.hide(); return None; }',
+'    let expired=REMOTE_PET_LEASE.lock().unwrap().as_ref().map(|t|t.elapsed()>Duration::from_secs(20)).unwrap_or(true);',
+'    if expired { let _=window.hide(); return None; }',
 '    REMOTE_PET.lock().unwrap().clone()',
 '}',
 '#[tauri::command]',

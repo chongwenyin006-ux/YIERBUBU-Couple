@@ -6,7 +6,7 @@ import {drawFishingFrame,fishingFramesReady} from './fishing';
 const target=document.querySelector<HTMLCanvasElement>('#nativeMirrorCanvas');
 const ctx=target?.getContext('2d');
 const allowed=new Set(['idle','typing','mouse','rub','tickle','sleep','tea','boba','phone','fishing','rest']);
-let action='hidden',role:Character='一二',started=performance.now(),raf=0;
+let action='hidden',role:Character='一二',started=performance.now(),raf=0,motionId='';
 const fallback=()=>document.querySelector<HTMLImageElement>(document.getElementById('activityImg')?'#activityImg':'#pet');
 function visible(on:boolean){if(target)target.hidden=!on;const im=fallback();if(im&&on)im.hidden=true;else if(im&&action!=='hidden')im.hidden=false;const tool=document.getElementById('tool');if(tool&&on)tool.hidden=true;}
 function tick(now:number){raf=0;if(!target||!ctx||!allowed.has(action))return;if(document.hidden){raf=requestAnimationFrame(tick);return}try{
@@ -19,4 +19,6 @@ function tick(now:number){raf=0;if(!target||!ctx||!allowed.has(action))return;if
  else{const idle=action==='sleep'?'sleep':action==='tea'?'tea':action==='boba'?'boba':action==='phone'||action==='rest'?'phone':null;drawBearScene(ctx,left,right,depths,mouse,role,'left',rub,null,undefined,1,idle?deskIdlePoseAt(idle,t,false):null);}
  visible(true);
  }catch(e){console.error(e);visible(false);return}raf=requestAnimationFrame(tick);}
-window.addEventListener('yiyun-mirror',((ev:CustomEvent)=>{const d=ev.detail;if(!d||typeof d.action!=='string')return;const nextRole=d.role==='布布'?'布布':'一二';const age=typeof d.startedAt==='number'&&d.startedAt>0?Math.max(0,Math.min(600000,Date.now()-d.startedAt)):null;const now=performance.now();if(action!==d.action||role!==nextRole){action=d.action;role=nextRole;started=now-(age??0);}else if(age!==null&&Math.abs(now-started-age)>850){started=now-age;}if(!allowed.has(action)){if(raf)cancelAnimationFrame(raf);raf=0;visible(false);return}if(!raf)raf=requestAnimationFrame(tick);}) as EventListener);
+window.addEventListener('yiyun-mirror',((ev:CustomEvent)=>{const d=ev.detail;if(!d||typeof d.action!=='string')return;const nextRole=d.role==='布布'?'布布':'一二';const age=typeof d.startedAt==='number'&&d.startedAt>0?Math.max(0,Math.min(600000,Date.now()-d.startedAt)):null;const now=performance.now(),nextMotion=typeof d.motionId==='string'?d.motionId:'';if(action!==d.action||role!==nextRole||motionId!==nextMotion){action=d.action;role=nextRole;motionId=nextMotion;started=now-(age??0);}else if(age!==null&&Math.abs(now-started-age)>850){started=now-age;}if(!allowed.has(action)){if(raf)cancelAnimationFrame(raf);raf=0;visible(false);return}if(!raf)raf=requestAnimationFrame(tick);}) as EventListener);
+
+window.dispatchEvent(new Event('yiyun-mirror-ready'));
