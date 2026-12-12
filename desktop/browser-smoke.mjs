@@ -41,6 +41,9 @@ try {
  console.log('PASS: offline help search and local diagnosis');
  await page.locator('.room-nav [data-view="whisper"]').click();await page.locator('.room-nav [data-view="stickers"]').click();assert.equal(await page.locator('#categoryIcons button').count(),7);assert.equal(await page.locator('#stickers .tile').count(),72);await page.locator('#stickerMore').click();assert.ok(await page.locator('#stickers .tile').count()>=109);await page.locator('.room-nav [data-view="home"]').click();
  console.log('PASS: six categories and paginated sticker gallery');
+ assert.ok(await page.locator('.room-nav > .nav-group > button').count()>=9);assert.ok(await page.locator('#houseCompanion').isVisible());assert.ok(await page.locator('.cottage-help-dock').isVisible());await page.locator('.room-nav [data-view="shout"]').click();assert.ok(await page.locator('#houseCompanion #activityImg').count());await page.locator('.room-nav [data-view="home"]').click();
+ assert.equal(await page.evaluate(()=>imageMime(Uint8Array.from([137,80,78,71,13,10,26,10,0,0,0,0]))),'image/png');
+ console.log('PASS: cottage navigation, real live card, help dock, PNG signature');
  await page.locator('.room-nav [data-view="games"]').click();
  await page.locator('[data-game-open="pillow"]').click();
  assert.ok(await page.locator('[data-game-pane="pillow"]').isVisible());
