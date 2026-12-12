@@ -1,0 +1,42 @@
+name: Capture V4.0.4 real UI
+on:
+  push:
+    branches: [ui-preview-v4.0.4]
+    paths: ['.github/workflows/ui-preview.yml', 'desktop/ui-preview.mjs']
+permissions:
+  contents: write
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          git clone https://github.com/RedIce007/YIERBUBU.git upstream
+          git -C upstream checkout --detach c7bea09ac3c8d39e43ad0e351b7e7e5e9648a38d
+          cd upstream
+          npm ci
+          npm install --save-exact --ignore-scripts peerjs@1.5.5 three@0.170.0 pinyin-pro@3.18.2
+      - name: Prepare same desktop HTML
+        env:
+          YIYUN_BUILD_VARIANT: qa-a
+          YIYUN_UPDATER_PUBLIC_KEY: ${{ vars.YIYUN_UPDATER_PUBLIC_KEY }}
+        run: node desktop/prepare.mjs upstream index.html
+      - run: |
+          npm install --prefix .qa-browser --no-audit --no-fund --save-exact playwright@1.51.1
+          node .qa-browser/node_modules/playwright/cli.js install --with-deps chromium
+          node desktop/ui-preview.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: real-ui-v4.0.4
+          path: ui-preview/*.png
+      - name: Publish only test screenshots to preview branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ui-preview/*.png
+          git commit -m "Capture current UI (offline clean browser)"
+          git push origin HEAD:ui-preview-v4.0.4

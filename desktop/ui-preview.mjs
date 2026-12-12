@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import fs from 'node:fs';
+import {createRequire} from 'node:module';
+import {pathToFileURL} from 'node:url';
+const browserRequire=createRequire(path.resolve('.qa-browser/package.json'));
+const upstreamRequire=createRequire(path.resolve('upstream/package.json'));
+const {chromium}=browserRequire('playwright');
+const {createServer}=await import(pathToFileURL(upstreamRequire.resolve('vite')).href);
+const server=await createServer({root:path.resolve('upstream'),configFile:false,server:{host:'127.0.0.1',port:5173,strictPort:true},logLevel:'error'});
+let browser;
+try {
+ await server.listen();
+ browser=await chromium.launch({headless:true});
+ const page=await browser.newPage({viewport:{width:1400,height:1000}});
+ const errors=[];
+ page.on('pageerror',e=>errors.push(String(e)));
+ await page.route('**/*',route=>{const u=new URL(route.request().url());return ['127.0.0.1','localhost'].includes(u.hostname)?route.continue():route.abort()});
+ await page.goto('http://127.0.0.1:5173/couple.html',{waitUntil:'domcontentloaded'});
+ await page.waitForFunction(()=>document.documentElement.dataset.boot==='ready'||document.documentElement.dataset.boot==='error',null,{timeout:15000});
+ assert.equal(await page.locator('html').getAttribute('data-boot'),'ready',errors.join('\n'));
+ assert.ok(await page.locator('#meImg').getAttribute('src'),'avatar source missing');
+ fs.mkdirSync('ui-preview',{recursive:true});
+ await page.screenshot({path:'ui-preview/home.png',fullPage:true,animations:'disabled'});
+ await page.locator('.room-nav [data-view="shout"]').click();
+ await page.screenshot({path:'ui-preview/visit.png',fullPage:true,animations:'disabled'});
+ await page.locator('.room-nav [data-view="stickers"]').click();
+ await page.screenshot({path:'ui-preview/stickers.png',fullPage:true,animations:'disabled'});
+ assert.deepEqual(errors,[]);
+}finally{await browser?.close();await server.close()}
