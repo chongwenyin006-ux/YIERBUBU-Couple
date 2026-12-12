@@ -39,6 +39,8 @@ try {
  assert.ok((await page.locator('#helpDiagnosis').textContent()).includes('交通素材'));
  await page.locator('.room-nav [data-view="home"]').click({timeout:5000});
  console.log('PASS: offline help search and local diagnosis');
+ await page.locator('.room-nav [data-view="whisper"]').click();await page.locator('.room-nav [data-view="stickers"]').click();assert.equal(await page.locator('#categoryIcons button').count(),7);assert.equal(await page.locator('#stickers .tile').count(),72);await page.locator('#stickerMore').click();assert.ok(await page.locator('#stickers .tile').count()>=109);await page.locator('.room-nav [data-view="home"]').click();
+ console.log('PASS: six categories and paginated sticker gallery');
  await page.locator('.room-nav [data-view="games"]').click();
  await page.locator('[data-game-open="pillow"]').click();
  assert.ok(await page.locator('[data-game-pane="pillow"]').isVisible());
