@@ -117,6 +117,7 @@ try {
  assert.equal(await page.locator('#foodTabs [data-food-tab="all"]').getAttribute('aria-pressed'),'true');
  await page.locator('#carePickerClose').click();
  await page.locator('[data-care="drink"]').click();assert.equal(await page.locator('#foodTabs [data-food-tab="drink"]').getAttribute('aria-pressed'),'true');await page.locator('#carePickerClose').click();assert.equal(await page.locator('[data-care-visit]').count(),4);assert.ok(await page.locator('[data-care-play="hug"]').isVisible());
+ await page.locator('#careGalleryOpen').click();await page.locator('#careGallery').waitFor({state:'visible'});assert.ok(await page.locator('#careGalleryGrid .care-gallery-tile').count()>0);await page.locator('[data-care-gallery="verified"]').click();assert.ok(await page.locator('#careGalleryGrid .care-gallery-use').count()>0);await page.locator('#careGalleryClose').click();assert.equal(await page.locator('#careGallery').isVisible(),false);
  await page.locator('.room-nav [data-view="shout"]').click();
  assert.ok(await page.locator('#vehicleCards button:not([disabled]) img').count()>0,'imported travel preview missing');
  assert.equal(await page.locator('#vehicleCards button[data-vehicle]').count(),17);
