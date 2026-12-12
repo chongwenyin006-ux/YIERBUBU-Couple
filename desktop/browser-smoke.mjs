@@ -116,6 +116,7 @@ try {
  assert.equal(await page.locator('#foodTabs button').first().getAttribute('data-food-tab'),'all');
  assert.equal(await page.locator('#foodTabs [data-food-tab="all"]').getAttribute('aria-pressed'),'true');
  await page.locator('#carePickerClose').click();
+ await page.locator('[data-care="drink"]').click();assert.equal(await page.locator('#foodTabs [data-food-tab="drink"]').getAttribute('aria-pressed'),'true');await page.locator('#carePickerClose').click();assert.equal(await page.locator('[data-care-visit]').count(),4);assert.ok(await page.locator('[data-care-play="hug"]').isVisible());
  await page.locator('.room-nav [data-view="shout"]').click();
  assert.ok(await page.locator('#vehicleCards button:not([disabled]) img').count()>0,'imported travel preview missing');
  assert.equal(await page.locator('#vehicleCards button[data-vehicle]').count(),17);
