@@ -15,7 +15,7 @@ function one(s,a,b) {
 function patch(p,a,b){write(p,one(read(p),a,b))}
 const source = fs.readFileSync(website,'utf8').replace(/\r\n/g,'\n');
 let html = one(source, 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js', './vendor/peerjs.min.js');
-html = one(html, "if(!mine&&src)alertMini(text||'发来一个表情包',src);", "if(!mine&&src){alertMini(text||'发来一个表情包',src);void window.__TAURI__?.core.invoke('couple_notify',{text:stickerOriginLabel(false,other.name,text),image:src}).catch(console.error);}");
+html = one(html, "if(!mine&&src&&!silent)alertMini(text||'发来一个表情包',src);", "if(!mine&&src&&!silent){alertMini(text||'发来一个表情包',src);void window.__TAURI__?.core.invoke('couple_notify',{text:stickerOriginLabel(false,other.name,text),image:src}).catch(console.error);}");
 html = one(html, "alertMini(text,'');}", "alertMini(text,'');void window.__TAURI__?.core.invoke('couple_notify',{text:(other.name+'：'+text).slice(0,180),image:null}).catch(console.error);}");
 html = one(html, "window.addEventListener('pagehide'", "void window.__TAURI__?.window.getCurrentWindow().listen('couple-activity',({payload})=>typeof payload==='string'?localActivity(payload):payload&&localActivity(payload.action,payload.age)).catch(console.error);async function pollRoute(){try{const route=await window.__TAURI__.core.invoke('couple_take_route');if(route)showView(route)}catch(e){console.error(e)}}if(window.__TAURI__){void pollRoute();setInterval(pollRoute,600)}window.addEventListener('pagehide'");
 
