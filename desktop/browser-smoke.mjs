@@ -47,7 +47,7 @@ try {
  await page.locator('.room-nav [data-view="games"]').click();
  await page.locator('.game-feature-grid').waitFor({state:'visible'});
  assert.equal(await page.locator('.game-feature').count(),3);
- assert.equal(await page.locator('.game-room-list [data-game-open]').count(),9);
+ assert.equal(await page.locator('.game-room-list [data-game-open]').count(),10);
  assert.ok(await page.locator('[data-game-art="yier-feed"]').getAttribute('src'));
  await page.evaluate(()=>{paired=true;quietMode=true;peerVersion=CURRENT_VERSION;conn={open:true,send:p=>window.__webGamePacket=p};refreshGameRoom();window.open=(url)=>{window.__webOpened=url;return null}});
  await page.locator('[data-web-invite="snackhunt"]').click();
