@@ -7,7 +7,7 @@ const markup=html.split('<script')[0];
 const ids=[...markup.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
 assert.equal(new Set(ids).size,ids.length,'duplicate markup IDs');
 for(const m of html.matchAll(/\$\('([a-zA-Z][a-zA-Z0-9_-]*)'\)/g))assert.ok(ids.includes(m[1]),'missing ID '+m[1]);
-for(const file of ['index.html','desktop/visit.html','desktop/travel.html','desktop/remote-pet.html','desktop/arcade.html']){
+for(const file of ['index.html','desktop/visit.html','desktop/travel.html','desktop/remote-pet.html','desktop/arcade.html','desktop/pool.html']){
   const content=fs.readFileSync(file,'utf8');
   for(const match of content.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){
     if(/\bsrc\s*=|type\s*=\s*["']module/.test(match[1]))continue;
@@ -174,3 +174,5 @@ assert.ok(html.includes('id="careRestBar" max="10"'));assert.ok(html.includes('i
 assert.ok(html.includes('data-game-open="drawstudio"'));assert.ok(html.includes('data-web-invite="drawstudio"'));assert.ok(html.includes('data-game-pane="drawstudio"'));assert.ok(html.includes("invoke('couple_open_drawstudio')"));assert.ok(prep.includes('desktop::couple_open_drawstudio'));assert.ok(prep.includes('https://yierbubu-draw-guess.onrender.com/'));console.log('PASS: third independent web game launcher');
 
 assert.ok(html.includes("slot=$(tab==='home'?'homeLiveSlot':tab==='live'?'liveRoomSlot':'houseLiveSlot')"));assert.ok(html.includes("utility.append($('headerUpdate'),$('exitHouse'))"));assert.ok(html.includes('data-game-open="drawstudio"'));assert.ok(!html.includes('id="demoTravel"'));console.log('PASS: single live card, unified home menu and preserved Secret Art Studio (source)');
+
+const poolHtml=fs.readFileSync('desktop/pool.html','utf8');const poolLogic=poolHtml.slice(poolHtml.indexOf('function pullVelocity('),poolHtml.indexOf('function bounds('));vm.runInNewContext(poolLogic+"const v=pullVelocity(100,0);assert.equal(v.vx,-700);assert.equal(pullVelocity(1000,0).vx,-1100);const a={x:0,y:0,vx:10,vy:0},b={x:19,y:0,vx:0,vy:0};assert.ok(collide(a,b,10));assert.ok(b.vx>9);",{assert},{timeout:2000});assert.ok(html.includes("invoke('pool_open'"));assert.ok(prep.includes('desktop::pool_close'));console.log('PASS: desktop pool physics, native launch and exit (logic/source)');
