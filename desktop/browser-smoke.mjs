@@ -46,7 +46,7 @@ try {
  console.log('PASS: cottage navigation, real live card, help dock, PNG signature');
  await page.locator('.room-nav [data-view="games"]').click();
  await page.locator('.game-feature-grid').waitFor({state:'visible'});
- assert.equal(await page.locator('.game-feature').count(),2);
+ assert.equal(await page.locator('.game-feature').count(),3);
  assert.equal(await page.locator('.game-room-list [data-game-open]').count(),9);
  assert.ok(await page.locator('[data-game-art="yier-feed"]').getAttribute('src'));
  await page.evaluate(()=>{paired=true;quietMode=true;peerVersion=CURRENT_VERSION;conn={open:true,send:p=>window.__webGamePacket=p};refreshGameRoom();window.open=(url)=>{window.__webOpened=url;return null}});
@@ -58,6 +58,11 @@ try {
  await page.evaluate(()=>{receive({type:'challenge:web:invite',id:'abcdefabcdefabcdefabcdefabcdefab',kind:'snack'})});
  await page.locator('#challengeBell').click();await page.locator('#challengeYes').click();
  await page.waitForFunction(()=>window.__webOpened==='https://private-snack-party.onrender.com/');
+ await page.locator('#gameBack').click();
+ await page.locator('[data-web-invite="drawstudio"]').click();
+ assert.equal(await page.evaluate(()=>window.__webGamePacket.kind),'drawstudio');
+ await page.evaluate(()=>{const d=window.__webGamePacket;receive({type:'challenge:web:accept',id:d.id,kind:d.kind})});
+ await page.waitForFunction(()=>window.__webOpened==='https://yierbubu-draw-guess.onrender.com/');
  await page.evaluate(()=>{clearGameChallenges();challengeLog.length=0;paired=false;quietMode=false;conn=null;peerVersion='';refreshGameRoom()});
  await page.locator('#gameBack').click();
  console.log('PASS: two online game challenge buttons, accepted routes and independent fixed URLs');
