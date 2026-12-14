@@ -77,11 +77,17 @@ try {
  await page.locator('#challengeHistoryInGame').click();
  assert.ok((await page.locator('#challengeHistoryList').innerText()).includes('已送达'));
  await page.locator('#challengePlanGame').selectOption('rps');
+ await page.locator('#challengePlanWhen').selectOption('10');
  await page.locator('#challengePlanSend').click();
  assert.equal(await page.evaluate(()=>window.__qaLastChallenge.type),'challenge:plan:invite');
  await page.evaluate(()=>{const id=window.__qaLastChallenge.id;challengeTrackReceive({type:'challenge:plan:accept',id})});
  assert.equal(await page.evaluate(()=>challengeAppointments.size),1);
  assert.ok((await page.locator('#challengeHistoryList').innerText()).includes('已接受'));
+ await page.locator('#challengePlanWhen').selectOption('now');
+ assert.equal(await page.locator('#challengePlanSend').innerText(),'现在下战帖');
+ assert.equal(await page.locator('#challengePlanCustom').isVisible(),false);
+ await page.locator('#challengePlanSend').click();
+ assert.equal(await page.evaluate(()=>window.__qaLastChallenge.type),'challenge:rps:invite');
  await page.locator('#challengeHistoryClose').click();
  await page.evaluate(()=>{clearGameChallenges();challengeAppointments.clear();challengeLog.length=0;paired=false;quietMode=false;conn=null});
  await page.locator('.room-nav [data-view="home"]').click();
