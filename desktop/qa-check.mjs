@@ -180,3 +180,7 @@ const poolHtml=fs.readFileSync('desktop/pool.html','utf8');const poolLogic=poolH
 assert.ok(html.includes('id="petActionSelect"'));assert.ok(!/<button[^>]+data-fun=/.test(html));assert.ok(html.includes('value="makeup"'));assert.ok(html.includes('value="whistle"'));assert.ok(prep.includes('8ca986b5d97d80fb72f72bf9ea914e109c133826'));assert.ok(prep.includes('runOriginalAction'));assert.ok(html.includes("$('houseCompanion').hidden=true"));console.log('PASS: original action menu and no repeated live/help sidebars (source)');
 
 assert.ok(html.includes("about.querySelector('.update-card').before(noticeSettings);noticeSettings.append(document.querySelector('.notice-prefs'));$('noticeQuiet').closest('label')"));console.log('PASS: notice preferences inserted into document before ID lookup');
+
+assert.ok(prep.includes('The desktop keyboard is a drag handle'));assert.ok(prep.includes('void petWindow.startDragging().catch(console.error)'));console.log('PASS: desktop keyboard uses native drag before pointer capture');
+
+assert.ok(poolHtml.includes('performance.now()-drag.time'));assert.ok(poolHtml.includes('id="remain"'));console.log('PASS: compact pool HUD and hold-to-shoot controls');
