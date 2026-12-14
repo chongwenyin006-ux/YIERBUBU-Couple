@@ -41,7 +41,7 @@ try {
  console.log('PASS: offline help search and local diagnosis');
  await page.locator('.room-nav [data-view="whisper"]').click();await page.locator('.room-nav [data-view="stickers"]').click();assert.equal(await page.locator('#categoryIcons button').count(),7);assert.equal(await page.locator('#stickers .tile').count(),72);await page.locator('#stickerMore').click();assert.ok(await page.locator('#stickers .tile').count()>=109);await page.locator('[data-sticker-role="bubu"]').click();assert.equal(await page.locator('[data-sticker-role="bubu"]').getAttribute('aria-pressed'),'true');await page.locator('[data-sticker-tab="favorites"]').click();assert.equal(await page.locator('[data-sticker-role="bubu"]').getAttribute('aria-pressed'),'true');await page.locator('[data-sticker-tab="all"]').click();await page.locator('[data-sticker-role="all"]').click();await page.locator('.room-nav [data-view="home"]').click();
  console.log('PASS: six categories and paginated sticker gallery');
- assert.ok(await page.locator('.room-nav > .nav-group > button').count()>=9);assert.ok(await page.locator('#houseCompanion').isVisible());assert.ok(await page.locator('.cottage-help-dock').isVisible());await page.locator('.room-nav [data-view="shout"]').click();assert.ok(await page.locator('#houseCompanion #activityImg').count());await page.locator('.room-nav [data-view="home"]').click();
+ assert.ok(await page.locator('.room-nav > .nav-group > button').count()>=9);assert.ok(await page.locator('#homeLiveSlot .live-card').isVisible());assert.equal(await page.locator('.live-card').count(),1);assert.equal(await page.locator('#houseCompanion').isVisible(),false);assert.equal(await page.locator('.cottage-help-dock').isVisible(),false);assert.ok(await page.locator('#homeUtility #headerUpdate').isVisible());await page.locator('.room-nav [data-view="shout"]').click();assert.ok(await page.locator('#houseCompanion #activityImg').count());assert.ok(await page.locator('#houseCompanion').isVisible());await page.locator('.room-nav [data-view="home"]').click();assert.ok(await page.locator('#homeLiveSlot #activityImg').count());
  assert.equal(await page.evaluate(()=>imageMime(Uint8Array.from([137,80,78,71,13,10,26,10,0,0,0,0]))),'image/png');
  console.log('PASS: cottage navigation, real live card, help dock, PNG signature');
  await page.locator('.room-nav [data-view="games"]').click();
@@ -109,7 +109,7 @@ try {
  await page.locator('#travelClose').click({timeout:5000});
  assert.equal(await page.locator('#travelModal').evaluate(el=>el.open),false);
  console.log('PASS: travel dialog open and close');
- for(const width of [1080,800,520]){
+ for(const width of [1080,800,520,390]){
    await page.setViewportSize({width,height:720});
    await page.locator('.room-nav [data-view="home"]').click({timeout:5000});
    const sizes=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:innerWidth}));
