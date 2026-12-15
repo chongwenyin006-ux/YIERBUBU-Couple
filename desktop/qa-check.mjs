@@ -186,3 +186,5 @@ assert.ok(prep.includes('The desktop keyboard is a drag handle'));assert.ok(prep
 assert.ok(poolHtml.includes('performance.now()-drag.time'));assert.ok(poolHtml.includes('id="remain"'));console.log('PASS: compact pool HUD and hold-to-shoot controls');
 
 assert.ok(poolHtml.includes('function activeCue(){return balls[turn]}'));assert.ok(poolHtml.includes('role:0'));assert.ok(poolHtml.includes('role:1'));assert.ok(poolHtml.includes('b.spin=(b.spin||0)'));console.log('PASS: separate pink and cream cue hearts; icon rotation and triangle rack');
+
+assert.ok(html.includes("document.body.classList.add('v33')"));assert.ok(html.includes('function v33ArrowKeys('));assert.ok(html.includes('function v33Tabs('));assert.ok(html.includes('function syncV33Nav('));assert.ok(prep.includes('.quick-direct{display:none!important}'));console.log('PASS: seven primary tabs, grouped game and care tabs, compact native menu');
