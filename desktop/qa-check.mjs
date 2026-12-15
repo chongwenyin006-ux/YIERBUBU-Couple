@@ -199,3 +199,5 @@ assert.ok(html.includes("document.body.classList.add('v33')"));assert.ok(html.in
 assert.ok(html.includes('function initV34()'));assert.ok(html.includes('function v34LibraryLoading(on)'));assert.ok(html.includes('v34StickerManagement'));assert.ok(html.includes('v34LibraryProgress'));assert.ok(html.includes("b.setAttribute('role','tab')"));console.log('PASS: grouped sticker management, real IndexedDB loading state and accessible tab roles');
 
 assert.ok(html.includes('function initV35()'));assert.ok(html.includes('v35NoticeFilter'));assert.ok(html.includes('prefers-reduced-motion:reduce'));assert.ok(html.includes('玩法示意'));console.log('PASS: on-demand game previews, notification filters and reduced-motion support');
+
+assert.ok(html.includes('id="petKeyFloat"'));assert.ok(html.includes("kind:'keyProjection',value:enabled"));assert.ok(html.includes('data-care-play="pinch"'));assert.ok(prep.includes('pinchPose={'));assert.ok(prep.includes('projectionEnabled && fromKeyboard'));console.log('PASS: native key projection option and local cheek interaction');
