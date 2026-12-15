@@ -184,3 +184,5 @@ assert.ok(html.includes("about.querySelector('.update-card').before(noticeSettin
 assert.ok(prep.includes('The desktop keyboard is a drag handle'));assert.ok(prep.includes('void petWindow.startDragging().catch(console.error)'));console.log('PASS: desktop keyboard uses native drag before pointer capture');
 
 assert.ok(poolHtml.includes('performance.now()-drag.time'));assert.ok(poolHtml.includes('id="remain"'));console.log('PASS: compact pool HUD and hold-to-shoot controls');
+
+assert.ok(poolHtml.includes('function activeCue(){return balls[turn]}'));assert.ok(poolHtml.includes('role:0'));assert.ok(poolHtml.includes('role:1'));assert.ok(poolHtml.includes('b.spin=(b.spin||0)'));console.log('PASS: separate pink and cream cue hearts; icon rotation and triangle rack');
