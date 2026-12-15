@@ -194,7 +194,7 @@ assert.ok(poolHtml.includes('performance.now()-drag.time'));assert.ok(poolHtml.i
 
 assert.ok(poolHtml.includes('function activeCue(){return balls[turn]}'));assert.ok(poolHtml.includes('role:0'));assert.ok(poolHtml.includes('role:1'));assert.ok(poolHtml.includes('b.spin=(b.spin||0)'));console.log('PASS: separate pink and cream cue hearts; icon rotation and triangle rack');
 
-assert.ok(html.includes("document.body.classList.add('v33')"));assert.ok(html.includes('function v33ArrowKeys('));assert.ok(html.includes('function v33Tabs('));assert.ok(html.includes('function syncV33Nav('));assert.ok(prep.includes('.quick-direct{display:none!important}'));console.log('PASS: seven primary tabs, grouped game and care tabs, compact native menu');
+assert.ok(html.includes("document.body.classList.add('v33')"));assert.ok(html.includes('function v33ArrowKeys('));assert.ok(html.includes('function v33Tabs('));assert.ok(html.includes('function syncV33Nav('));assert.ok(!prep.includes('.quick-roof svg,.quick-roof .quick-pets{display:none!important}'));console.log('PASS: original illustrated navigation and native menu, grouped game and care tabs');
 
 assert.ok(html.includes('function initV34()'));assert.ok(html.includes('function v34LibraryLoading(on)'));assert.ok(html.includes('v34StickerManagement'));assert.ok(html.includes('v34LibraryProgress'));assert.ok(html.includes("b.setAttribute('role','tab')"));console.log('PASS: grouped sticker management, real IndexedDB loading state and accessible tab roles');
 
@@ -203,3 +203,5 @@ assert.ok(html.includes('function initV35()'));assert.ok(html.includes('v35Notic
 assert.ok(html.includes('id="petKeyFloat"'));assert.ok(html.includes("kind:'keyProjection',value:enabled"));assert.ok(html.includes('data-care-play="pinch"'));assert.ok(prep.includes('pinchPose={'));assert.ok(prep.includes('projectionEnabled && fromKeyboard'));console.log('PASS: native key projection option and local cheek interaction');
 
 assert.ok(prep.includes('function cheekSide(point:MousePosition)'));assert.ok(prep.includes('directCheek=side!==0'));assert.ok(prep.includes('if(pinched)cheekFeedback()'));assert.ok(prep.includes('if(isOnHead(point))void runFun'));assert.ok(html.includes('按住脸颊可捏脸'));console.log('PASS: direct cheek gesture, isolated keyboard drag and localized double-click');
+
+assert.ok(html.includes('original illustrated cottage shell'));assert.ok(!html.includes('body.v4.v33 .storybook-roof,body.v4.v33 .roof-pets'));assert.ok(!html.includes('body.v4.v33 .room-nav>.nav-group>button svg{display:none!important}'));console.log('PASS: original cottage roof and room illustrations retained');
