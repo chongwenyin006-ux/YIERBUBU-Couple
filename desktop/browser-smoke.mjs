@@ -19,6 +19,7 @@ try {
  await page.waitForFunction(()=>document.documentElement.dataset.boot==='ready'||document.documentElement.dataset.boot==='error',null,{timeout:15000});
  assert.equal(await page.locator('html').getAttribute('data-boot'),'ready',errors.join('\n'));
  assert.ok(await page.locator('#meImg').getAttribute('src'),'avatar source missing');
+ assert.equal(await page.locator('#v4VehicleInline').count(),1,'runtime vehicle container must exist exactly once');assert.equal(await page.locator('#v34TravelChooser #v4VehicleInline').count(),1,'vehicle container must be inside the travel accordion');
  await page.waitForFunction(()=>libraryReady,null,{timeout:15000});assert.equal(await page.locator('#v34LibraryLoading').evaluate(el=>el.hidden),true);assert.equal(await page.locator('#v34StickerManagement').evaluate(el=>el.open),false);
  await page.locator('.room-nav [data-view="games"]').click();await page.locator('[data-v33-tab="game-0"]').focus();await page.keyboard.press('ArrowRight');assert.equal(await page.locator('[data-v33-tab="game-1"]').getAttribute('aria-selected'),'true');await page.locator('[data-v33-tab="game-0"]').click();await page.locator('.room-nav [data-view="home"]').click();
  for(const room of ['shout','live','care','stickers','games','whisper','help','home']){

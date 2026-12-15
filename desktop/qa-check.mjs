@@ -6,7 +6,14 @@ const html=fs.readFileSync('index.html','utf8');
 const markup=html.split('<script')[0];
 const ids=[...markup.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
 assert.equal(new Set(ids).size,ids.length,'duplicate markup IDs');
-for(const m of html.matchAll(/\$\('([a-zA-Z][a-zA-Z0-9_-]*)'\)/g))assert.ok(ids.includes(m[1]),'missing ID '+m[1]);
+// Literal IDs generated during initV4 are validated separately, without weakening static ID checks.
+const runtimeIds=new Set();
+assert.ok(html.includes("const inline=document.createElement('div');inline.className='v4-vehicle-inline';inline.id='v4VehicleInline';"),'missing dynamic vehicle container creation');
+assert.ok(html.includes("inline.append(filters,document.querySelector('#travelModal .travel-picker-body'))"),'missing vehicle container contents');
+assert.ok(html.includes("$('travelSelectedSummary').after(inline)"),'missing insertion of vehicle container');
+runtimeIds.add('v4VehicleInline');
+assert.ok(!ids.some(id=>runtimeIds.has(id)),'runtime ID collides with static ID');
+for(const m of html.matchAll(/\$\('([a-zA-Z][a-zA-Z0-9_-]*)'\)/g))assert.ok(ids.includes(m[1])||runtimeIds.has(m[1]),'missing ID '+m[1]);
 for(const file of ['index.html','desktop/visit.html','desktop/travel.html','desktop/remote-pet.html','desktop/arcade.html','desktop/pool.html']){
   const content=fs.readFileSync(file,'utf8');
   for(const match of content.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){
