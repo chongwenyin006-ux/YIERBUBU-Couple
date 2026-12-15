@@ -201,3 +201,5 @@ assert.ok(html.includes('function initV34()'));assert.ok(html.includes('function
 assert.ok(html.includes('function initV35()'));assert.ok(html.includes('v35NoticeFilter'));assert.ok(html.includes('prefers-reduced-motion:reduce'));assert.ok(html.includes('玩法示意'));console.log('PASS: on-demand game previews, notification filters and reduced-motion support');
 
 assert.ok(html.includes('id="petKeyFloat"'));assert.ok(html.includes("kind:'keyProjection',value:enabled"));assert.ok(html.includes('data-care-play="pinch"'));assert.ok(prep.includes('pinchPose={'));assert.ok(prep.includes('projectionEnabled && fromKeyboard'));console.log('PASS: native key projection option and local cheek interaction');
+
+assert.ok(prep.includes('function cheekSide(point:MousePosition)'));assert.ok(prep.includes('directCheek=side!==0'));assert.ok(prep.includes('if(pinched)cheekFeedback()'));assert.ok(prep.includes('if(isOnHead(point))void runFun'));assert.ok(html.includes('按住脸颊可捏脸'));console.log('PASS: direct cheek gesture, isolated keyboard drag and localized double-click');
