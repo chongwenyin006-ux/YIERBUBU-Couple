@@ -51,6 +51,8 @@ try {
  await page.locator('.game-feature-grid').waitFor({state:'visible'});
  assert.equal(await page.locator('.game-feature').count(),3);
  assert.equal(await page.locator('.game-room-list [data-game-open]').count(),10);
+ assert.equal(await page.locator('.game-lobby .v35-preview').count(),13);assert.equal(await page.locator('.game-feature .v35-preview').first().getAttribute('data-kind'),'snack');
+ await page.locator('#noticeBell').click();await page.locator('[data-notice-filter="unread"]').click();assert.equal(await page.locator('[data-notice-filter="unread"]').getAttribute('aria-pressed'),'true');await page.keyboard.press('Escape');assert.equal(await page.locator('#noticeCenter').isVisible(),false);
  assert.ok(await page.locator('[data-game-art="yier-feed"]').getAttribute('src'));
  await page.evaluate(()=>{paired=true;quietMode=true;peerVersion=CURRENT_VERSION;conn={open:true,send:p=>window.__webGamePacket=p};refreshGameRoom();window.open=(url)=>{window.__webOpened=url;return null}});
  await page.locator('[data-web-invite="snackhunt"]').click();

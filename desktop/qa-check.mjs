@@ -197,3 +197,5 @@ assert.ok(poolHtml.includes('function activeCue(){return balls[turn]}'));assert.
 assert.ok(html.includes("document.body.classList.add('v33')"));assert.ok(html.includes('function v33ArrowKeys('));assert.ok(html.includes('function v33Tabs('));assert.ok(html.includes('function syncV33Nav('));assert.ok(prep.includes('.quick-direct{display:none!important}'));console.log('PASS: seven primary tabs, grouped game and care tabs, compact native menu');
 
 assert.ok(html.includes('function initV34()'));assert.ok(html.includes('function v34LibraryLoading(on)'));assert.ok(html.includes('v34StickerManagement'));assert.ok(html.includes('v34LibraryProgress'));assert.ok(html.includes("b.setAttribute('role','tab')"));console.log('PASS: grouped sticker management, real IndexedDB loading state and accessible tab roles');
+
+assert.ok(html.includes('function initV35()'));assert.ok(html.includes('v35NoticeFilter'));assert.ok(html.includes('prefers-reduced-motion:reduce'));assert.ok(html.includes('玩法示意'));console.log('PASS: on-demand game previews, notification filters and reduced-motion support');
