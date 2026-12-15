@@ -188,3 +188,5 @@ assert.ok(poolHtml.includes('performance.now()-drag.time'));assert.ok(poolHtml.i
 assert.ok(poolHtml.includes('function activeCue(){return balls[turn]}'));assert.ok(poolHtml.includes('role:0'));assert.ok(poolHtml.includes('role:1'));assert.ok(poolHtml.includes('b.spin=(b.spin||0)'));console.log('PASS: separate pink and cream cue hearts; icon rotation and triangle rack');
 
 assert.ok(html.includes("document.body.classList.add('v33')"));assert.ok(html.includes('function v33ArrowKeys('));assert.ok(html.includes('function v33Tabs('));assert.ok(html.includes('function syncV33Nav('));assert.ok(prep.includes('.quick-direct{display:none!important}'));console.log('PASS: seven primary tabs, grouped game and care tabs, compact native menu');
+
+assert.ok(html.includes('function initV34()'));assert.ok(html.includes('function v34LibraryLoading(on)'));assert.ok(html.includes('v34StickerManagement'));assert.ok(html.includes('v34LibraryProgress'));assert.ok(html.includes("b.setAttribute('role','tab')"));console.log('PASS: grouped sticker management, real IndexedDB loading state and accessible tab roles');
