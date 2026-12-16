@@ -27,7 +27,7 @@ html = one(html, '<button id="mini">小窝小窗</button>', '<button id="mini" h
 // Local preview supports data URLs from the persistent library.
 html = one(html, '<h2>表情包乐园 <small id="count"></small></h2>', '<h2>表情包乐园 <small id="count"></small></h2><small>点击图片：默认播放约6秒；勾选持续动作后只在自己的桌面显示。普通预览在已主动分享动作时可同步。点击发送才发送表情。</small>');
 html = one(html, 'https://cdn.jsdelivr.net/npm/pinyin-pro@3.18.2/dist/index.js', './vendor/pinyin-pro.js');
-if(qa){html=one(html,'BETA 4.0.40','BETA 4.0.40 · QA '+qaLetter);html=one(html,'正在检查一云的最新发布版本…','正在检查独立测试版 '+qaLetter+' 的签名更新…');}
+if(qa){html=one(html,'BETA 4.0.41','BETA 4.0.41 · QA '+qaLetter);html=one(html,'正在检查一云的最新发布版本…','正在检查独立测试版 '+qaLetter+' 的签名更新…');}
 html=one(html,"const UPDATE_CHANNEL='web';","const UPDATE_CHANNEL='"+variant+"';");
 html=one(html,'</body></html>','<script type="module" src="/src/mirror-renderer.ts"></script></body></html>');
 fs.copyFileSync(new URL('./mirror-renderer.ts',import.meta.url),path.join(base,'src/mirror-renderer.ts'));
@@ -65,7 +65,7 @@ patch('settings.html','<label class="switch-row">按键投影<input type="checkb
 const config = JSON.parse(read('src-tauri/tauri.conf.json'));
 config.productName=qa?'YIERBUBU QA '+qaLetter:'YIERBUBU Couple';
 config.identifier=qa?'local.yierbubu.couple.qa.'+qaLetter.toLowerCase():'local.yierbubu.couple';
-config.version='4.0.40';
+config.version='4.0.41';
 config.app.windows.find(w=>w.label==='main').title=qa?'一二布布 · 测试 '+qaLetter:'一二布布情侣桌宠';
 Object.assign(config.app.windows.find(w=>w.label==='pet-menu'),{width:452,height:480});
 Object.assign(config.app.windows.find(w=>w.label==='settings'),{title:'我的桌宠 · 基础设置',height:400});
@@ -367,7 +367,7 @@ console.log('Pinned original animation modules: '+actionFiles.size);
 patch('src/main.ts',"    void petWindow.listen<string>('pet-fun',","\n    async function runOriginalAction(action:string,automatic=false){\n      if(funBusy||!funAllowed()||automatic&&(activeIdle||performance.now()-lastActivityAt<25000)||action==='makeup'&&character!=='一二'||action==='nosePick'&&character!=='布布')return;\n      funBusy=true;funLast=performance.now();\n      const originalOpacity=canvas.style.opacity;let layer:HTMLCanvasElement|null=null;\n      try{\n        const mod=await import('./extra-actions/bridge');\n        if(!funAllowed()||!mod.validAction(action,character)||automatic&&performance.now()-lastActivityAt<25000)return;\n        wakeFromIdle();const started=lastActivityAt,role=character,t0=performance.now();\n        layer=document.createElement('canvas');layer.className='original-action-layer';layer.setAttribute('aria-hidden','true');stage.append(layer);\n        const draw=layer.getContext('2d');if(!draw)return;\n        const l=layer;\n        await new Promise<void>(resolve=>{\n          const tick=(now:number)=>{\n            if(!funAllowed()||lastActivityAt!==started||character!==role||now-t0>18000){resolve();return}\n            try{if(l.width!==canvas.width||l.height!==canvas.height){l.width=canvas.width;l.height=canvas.height}\n              draw.setTransform(l.width/600,0,0,l.height/500,0,0);draw.clearRect(0,0,600,500);\n              if(!mod.drawAction(draw,action,role,now-t0)){resolve();return}\n              if(sharedFunAction!==action){sharedFunAction=action;sharedFunStarted=t0;sharePetAction(action,now-t0);}canvas.style.opacity='0';window.requestAnimationFrame(tick);\n            }catch(error){console.error(error);resolve()}\n          };window.requestAnimationFrame(tick);\n        });\n      }catch(error){console.error('Original animation unavailable',error)}finally{sharedFunAction='';layer?.remove();canvas.style.opacity=originalOpacity;funBusy=false;render();}\n    }\n    void petWindow.listen<string>('pet-fun',");
 write('src/style.css',read('src/style.css')+'\n.original-action-layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5;background:transparent}');
 
-// V4.0.40: give the keyboard immediate native dragging; head-rubbing and hardware key animations are unchanged.
+// V4.0.41: give the keyboard immediate native dragging; head-rubbing and hardware key animations are unchanged.
 patch('src/main.ts',"    canvas.setPointerCapture(event.pointerId);\n    if (petWindow && event.isPrimary && event.pointerType === 'mouse') {","    // The desktop keyboard is a drag handle. Start the native move on pointerdown, before pointer capture or tap handling.\n    if (petWindow && event.isPrimary && event.pointerType === 'mouse') {\n      event.preventDefault();\n      void petWindow.startDragging().catch(console.error);\n      return;\n    }\n    canvas.setPointerCapture(event.pointerId);\n    if (petWindow && event.isPrimary && event.pointerType === 'mouse') {");
 
 // Compact native right-click menu; keep existing routes and remove duplicate direct-care row visually.
